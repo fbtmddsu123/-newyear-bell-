@@ -359,6 +359,43 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 @media (max-width:560px){#zoomCtl{right:12px;bottom:calc(130px + var(--safe-b));gap:7px}#zoomCtl button{width:38px;height:38px;font-size:20px}}
 /* ===== 집결·타종 시네마틱 중에는 모바일 조이스틱을 숨김('내 시점' 누르면 즉시 다시 표시) ===== */
 #joystick.cine-off{display:none}
+/* ===== 접히는 채팅 드로어 (v6) — 기본 접힘 · 하단 독의 💬 채팅 버튼으로 열고 닫음 ===== */
+#dock{justify-content:center}
+#chatBtn{position:relative;border-color:rgba(245,200,115,.5);background:rgba(20,24,44,.8);color:#ffe9c2}
+#chatBtn .ch-ico{font-size:15px;line-height:1;flex:none}
+#chatBtn:hover{background:rgba(36,34,30,.9)}
+#chatBtn.on{border-color:rgba(245,200,115,.85);background:rgba(52,40,18,.9);color:#fff3d2;box-shadow:0 8px 26px rgba(230,170,80,.3),inset 0 1px 0 rgba(255,255,255,.1)}
+#chatBadge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:linear-gradient(180deg,#ffd47a,#e2862a);color:#2a1602;font-size:10.5px;font-weight:800;line-height:18px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.5),0 0 0 2px rgba(12,17,34,.85);display:none;pointer-events:none}
+#chatBadge.on{display:block}
+#chatPanel{position:absolute;left:16px;bottom:calc(78px + var(--safe-b));width:304px;height:328px;max-width:calc(100vw - 32px);max-height:calc(100dvh - 140px);display:flex;flex-direction:column;border-radius:18px;background:linear-gradient(168deg,rgba(20,27,52,.72),rgba(9,13,28,.8));border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);box-shadow:0 20px 56px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.07);opacity:0;transform:translateY(10px) scale(.98);transform-origin:left bottom;visibility:hidden;pointer-events:none;transition:opacity .22s,transform .22s,visibility 0s linear .22s;z-index:11;overflow:hidden}
+#chatPanel.on{opacity:1;transform:none;visibility:visible;pointer-events:auto;transition:opacity .22s,transform .22s}
+.ch-head{flex:none;display:flex;align-items:center;gap:7px;padding:9px 9px 8px 13px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03)}
+.ch-title{font-family:var(--serif,serif);font-size:13px;font-weight:700;letter-spacing:.04em;color:#f6dfb4;white-space:nowrap}
+.ch-count{font-size:10px;font-weight:600;color:#8d9ab8;white-space:nowrap;margin-right:auto}
+#chatClose{flex:none;width:24px;height:24px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#e8edf9;font-size:11px;line-height:1;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
+#chatClose:hover{background:rgba(255,255,255,.14)}
+#chatLog{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:8px 8px 6px;display:flex;flex-direction:column;gap:5px;scrollbar-width:thin;scrollbar-color:rgba(245,200,115,.35) transparent}
+#chatLog::-webkit-scrollbar{width:6px}
+#chatLog::-webkit-scrollbar-track{background:transparent}
+#chatLog::-webkit-scrollbar-thumb{background:rgba(245,200,115,.3);border-radius:999px}
+#chatLog:empty::before{content:"아직 대화가 없어요 — 첫 소원을 남겨 보세요";margin:auto;padding:0 16px;text-align:center;font-size:11.5px;line-height:1.5;color:#8d9ab8;font-weight:500}
+.ch-item{flex:none;padding:5px 8px 6px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.055);text-align:left}
+.ch-item .ch-top{display:flex;align-items:baseline;gap:6px;margin-bottom:1px}
+.ch-name{font-size:10.5px;font-weight:800;letter-spacing:.01em;color:#ffd98f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:168px}
+.ch-time{flex:none;margin-left:auto;font-size:9.5px;color:#8d9ab8;font-variant-numeric:tabular-nums}
+.ch-text{display:block;font-size:12.5px;font-weight:600;line-height:1.35;color:#f4f7ff;word-break:break-word}
+.ch-item.me{background:rgba(18,46,44,.6);border-color:rgba(127,226,200,.42)}
+.ch-item.me .ch-name{color:#9ff0dd}
+.ch-item.remote{border-color:rgba(150,190,255,.28)}
+.ch-item.remote .ch-name{color:#bcdcff}
+#chatPanel #wishBox{flex:none;margin:7px 8px 8px;padding:4px 4px 4px 12px;border-radius:999px;background:rgba(8,12,26,.72);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.06);min-width:0;gap:5px}
+#chatPanel #wishInput{height:32px;font-size:13px}
+#chatPanel #wishSend{height:32px;padding:0 12px;font-size:12px}
+@media (max-width:640px){
+  #chatPanel{left:8px;right:8px;width:auto;bottom:calc(70px + var(--safe-b));height:42vh;max-height:430px;min-height:220px;max-width:none;border-radius:18px;transform-origin:center bottom}
+  body.chat-open #joystick,body.chat-open #zoomCtl{display:none}
+  #chatBtn{padding:0 13px;height:44px;font-size:12px}
+}
 
 </style>
 </head>
@@ -417,14 +454,24 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
   <div id="joystick"><div class="j-base"></div><div id="jKnob"></div></div>
 
   <footer id="dock">
-    <div id="wishBox">
-      <input id="wishInput" type="text" maxlength="25" autocomplete="off" spellcheck="false" enterkeyhint="send">
-      <button type="button" id="wishSend">전하기</button>
-    </div>
+    <button type="button" class="dock-btn" id="chatBtn" aria-label="채팅" aria-expanded="false" aria-controls="chatPanel"><span class="ch-ico" aria-hidden="true">💬</span><span id="chatBtnLabel">채팅</span><span id="chatBadge" aria-hidden="true">0</span></button>
     <button type="button" class="dock-btn" id="listenBtn" aria-label="종소리 듣기" title="종소리 듣기"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.2c.9 0 1.6.7 1.6 1.6v.8c2.6.7 4.5 3 4.5 5.9 0 2.5.7 4.2 1.6 5.4.4.5 0 1.2-.6 1.2H4.9c-.6 0-1-.7-.6-1.2.9-1.2 1.6-2.9 1.6-5.4 0-2.9 1.9-5.2 4.5-5.9v-.8c0-.9.7-1.6 1.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.6 19.4a2.6 2.6 0 0 0 4.8 0M12 9.4v3.2l1.7 1.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="listenLabel">종소리 듣기</span></button>
     <button type="button" class="dock-btn" id="liveBtn" aria-label="실시간 뉴스" title="실시간 뉴스"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="12.5" rx="2.2" stroke="currentColor" stroke-width="1.7"/><path d="M8 20.4h8M12 17.6v2.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M10.2 8.6v5.2l4.4-2.6-4.4-2.6z" fill="currentColor"/></svg><span id="liveLabel">실시간 뉴스</span></button>
     <button type="button" id="ctrlBtn" aria-label="소리·설정"><svg viewBox="0 0 24 24" fill="none"><path d="M4 9.6v4.8h3.4l4.2 3.6V6L7.4 9.6H4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M15.2 9.2a4 4 0 0 1 0 5.6M17.8 6.8a7.4 7.4 0 0 1 0 10.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
   </footer>
+
+  <section id="chatPanel" aria-hidden="true" aria-label="광장 채팅">
+    <div class="ch-head">
+      <span class="ch-title">💬 광장 채팅</span>
+      <span class="ch-count" id="chatCount">0개</span>
+      <button type="button" id="chatClose" aria-label="채팅 닫기" title="채팅 닫기">✕</button>
+    </div>
+    <div id="chatLog" role="log" aria-live="polite" aria-label="최근 대화"></div>
+      <div id="wishBox">
+      <input id="wishInput" type="text" maxlength="25" autocomplete="off" spellcheck="false" enterkeyhint="send">
+      <button type="button" id="wishSend">전하기</button>
+      </div>
+  </section>
 
   <div id="ctrlPanel">
     <div class="cp-title" id="cpTitle">소리 · 설정</div>
@@ -2077,7 +2124,8 @@ function say(e, text, force) {
   if (!text) return;
   const t = String(text).replace(/\s+/g, " ").trim().slice(0, 25);
   if (!t) return;
-  e.wish = t; e.wishAt = T; e.wishDur = e.isPlayer ? 9.5 : 8.2; e.wishId = (e.wishId || 0) + 1;
+  e.wish = t; e.wishAt = T; e.wishDur = e.isPlayer ? 4.8 : 4.2; e.wishId = (e.wishId || 0) + 1;
+  if (typeof chatOnSay3 === "function") chatOnSay3(e, t);
 }
 
 function makeSlots(n) {
@@ -2520,7 +2568,7 @@ function updateFx3(dt, T2) {
 /* =====================================================================
    🧍 3D 캐릭터 (인스턴싱 — 58명 인파도 드로우콜 13개) · HTML 말풍선
    ===================================================================== */
-const C3 = { cap: 100, parts: {}, chars: new Map(), dirtyColor: false, bubbles: [], maxBubbles: 26, dummyM: null, zeroM: null, geom: null };
+const C3 = { cap: 100, parts: {}, chars: new Map(), dirtyColor: false, bubbles: [], maxBubbles: 4, maxOtherBubbles: 3, dummyM: null, zeroM: null, geom: null };
 
 function initChar3() {
   const G = {
@@ -2735,16 +2783,17 @@ function updateBubbles3(T2) {
     return;
   }
   const ents = allEntities();
-  // 활성 소원만 모아서 최신순 정렬
-  const act = [];
+  // 내 말풍선 1개 + 가장 최근 타인/NPC 말풍선 최대 3개만 — 화면을 뒤덮지 않게 (전체 대화는 💬 채팅 로그에서)
+  const mineB = [], otherB = [];
   for (let i = 0; i < ents.length; i++) {
     const e = ents[i];
     if (!e.wish) continue;
     const age = T2 - e.wishAt;
-    if (age < 0 || age > (e.wishDur || 8.5)) continue;
-    act.push(e);
+    if (age < 0 || age > (e.wishDur || 4.5)) continue;
+    if (e.isPlayer && !e.remote) mineB.push(e); else otherB.push(e);
   }
-  act.sort(function (a, b) { return (b.isPlayer ? 1e6 : b.wishAt) - (a.isPlayer ? 1e6 : a.wishAt); });
+  otherB.sort(function (a, b) { return b.wishAt - a.wishAt; });
+  const act = mineB.slice(0, 1).concat(otherB.slice(0, C3.maxOtherBubbles));
   const use = Math.min(act.length, C3.maxBubbles);
   const cam = W3.camera;
   const tagGap = VIEW.narrow ? 24 : 28; // 머리 위 기준점에서 말풍선까지 픽셀 여백 (이름표 높이보다 크도록)
@@ -2756,7 +2805,7 @@ function updateBubbles3(T2) {
     if (v.z > 1 || v.z < -1) { slot.el.style.display = "none"; slot.shown = false; continue; }
     const sx = Math.round((v.x * 0.5 + 0.5) * VIEW.W), sy = Math.round((-v.y * 0.5 + 0.5) * VIEW.H);
     if (sx < -80 || sx > VIEW.W + 80 || sy < -40 || sy > VIEW.H + 60) { slot.el.style.display = "none"; slot.shown = false; continue; }
-    const age = T2 - e.wishAt, dur = e.wishDur || 8.5;
+    const age = T2 - e.wishAt, dur = e.wishDur || 4.5;
     const fade = Math.min(1, Math.min(age / 0.25, (dur - age) / 0.7));
     if (slot.id !== e.wishId || slot._name !== e.name || slot._txt !== e.wish) {
       slot.id = e.wishId; slot._name = e.name; slot._txt = e.wish;
@@ -3026,13 +3075,24 @@ function updateEntities(dt, T2) {
   for (let i = 0; i < list.length; i++) updateEntity(list[i], dt, T2);
   if (npcs.length) {
     const wl = WISHES[ST.room] || WISHES.ko;
-    for (let i = 0; i < npcs.length; i++) {
-      const e = npcs[i];
-      if (e.state !== "free" || e.emote) continue;
-      if (T2 >= e.nextWishAt) {
-        e.nextWishAt = T2 + rand(12, 30);
-        e.wishPtr = (e.wishPtr + 1 + Math.floor(Math.random() * 5)) % wl.length;
-        say(e, wl[e.wishPtr]);
+    // 말풍선·채팅 로그가 NPC들로 뒤덮이지 않게 — 한 번에 한 명, 1.9~3.4초 간격으로 한 줄씩만
+    if (!(ST.npcSayAt > 0)) ST.npcSayAt = T2 + 0.9;
+    if (T2 >= ST.npcSayAt) {
+      ST.npcSayAt = T2 + rand(1.9, 3.4);
+      let pick = null;
+      for (let k = 0; k < 10; k++) {
+        const e = npcs[Math.floor(Math.random() * npcs.length)];
+        if (e && e.state === "free" && !e.emote) { pick = e; break; }
+      }
+      if (!pick) {
+        for (let i = 0; i < npcs.length; i++) {
+          const e = npcs[i];
+          if (e.state === "free" && !e.emote) { pick = e; break; }
+        }
+      }
+      if (pick) {
+        pick.wishPtr = (pick.wishPtr + 1 + Math.floor(Math.random() * 5)) % wl.length;
+        say(pick, wl[pick.wishPtr]);
       }
     }
   }
@@ -3373,12 +3433,12 @@ function groundHit(clientX, clientY) {
 }
 function bindGameEvents3() {
   window.addEventListener("keydown", function (ev) {
-    if (isTypingTarget(ev.target)) { if (ev.key === "Escape") ev.target.blur(); return; }
-    if (ev.code === "Escape") { $("ctrlPanel").classList.remove("on"); if (typeof LIVE !== "undefined" && LIVE.open) closeLivePanel(); return; }
+    if (isTypingTarget(ev.target)) { if (ev.key === "Escape") { ev.target.blur(); if (typeof closeChat3 === "function") closeChat3(); } return; }
+    if (ev.code === "Escape") { $("ctrlPanel").classList.remove("on"); if (typeof LIVE !== "undefined" && LIVE.open) closeLivePanel(); if (typeof closeChat3 === "function") closeChat3(); return; }
     if (!ST.entered) return;
     keys[ev.code] = true;
     if (ev.code === "ArrowUp" || ev.code === "ArrowDown" || ev.code === "ArrowLeft" || ev.code === "ArrowRight" || ev.code === "Space") ev.preventDefault();
-    if (ev.code === "Enter" && document.activeElement !== $("wishInput")) { $("wishInput").focus(); ev.preventDefault(); }
+    if (ev.code === "Enter" && document.activeElement !== $("wishInput")) { ev.preventDefault(); if (typeof openChat3 === "function") openChat3(true); }
     if (ev.code === "KeyE" && !ev.repeat) doPray();
   });
   window.addEventListener("keyup", function (ev) { keys[ev.code] = false; });
@@ -3489,7 +3549,7 @@ function bindGameEvents3() {
   window.addEventListener("wheel", function (ev) {
     if (!ST.entered) return;
     const t = ev.target;
-    if (t && t.closest && t.closest("#livePanel,#ctrlPanel,#entryCard")) return;
+    if (t && t.closest && t.closest("#livePanel,#ctrlPanel,#entryCard,#chatPanel")) return;
     ev.preventDefault();
     const dy = clamp(ev.deltaY * (ev.deltaMode === 1 ? 16 : 1), -260, 260);
     orbitZoom(Math.exp(dy * 0.0011));
@@ -3685,6 +3745,7 @@ function boot3() {
   applyEntryLang();
   bindEntryEvents();
   bindGameEvents3();
+  if (typeof initChat3 === "function") initChat3();
   setupBanner();
   if (IS_TEST) $("testBar").classList.add("on");
   window.addEventListener("resize", resizeView3);
@@ -3702,10 +3763,12 @@ function boot3() {
         tAnim: Math.round(T * 1000) / 1000, lastStrikeT: ST.lastStrikeT, flash: Math.round(FX.flash * 1000) / 1000, shake: Math.round(FX.shake * 1000) / 1000, ropeAng: Math.round(FX.ropeAng * 100) / 100,
         three: THREE.REVISION,
         render: { calls: W3.renderer.info.render.calls, triangles: W3.renderer.info.render.triangles, dpr: W3.renderer.getPixelRatio(), shadow: W3.renderer.shadowMap.enabled },
-        ui: { listenDisabled: !!($("listenBtn") && $("listenBtn").disabled), listenLabel: $("listenLabel") ? $("listenLabel").textContent : "", wishDisabled: !!($("wishInput") && $("wishInput").disabled), previewDisabled: !!($("previewBell") && $("previewBell").disabled) }
+        ui: { listenDisabled: !!($("listenBtn") && $("listenBtn").disabled), listenLabel: $("listenLabel") ? $("listenLabel").textContent : "", wishDisabled: !!($("wishInput") && $("wishInput").disabled), previewDisabled: !!($("previewBell") && $("previewBell").disabled), chatOpen: !!(typeof CHAT !== "undefined" && CHAT.open), chatUnread: typeof CHAT !== "undefined" ? CHAT.unread : 0, chatCount: typeof CHAT !== "undefined" ? CHAT.items.length : 0, bubblesShown: C3.bubbles.filter(function (b) { return b.shown; }).length }
       };
     },
     vnow: vnow, jumpVirtual: jumpVirtual, jumpPreview: jumpToPreview, strike: manualStrike, say: function (t) { say(player, t); rtPushNow(); },
+    chat: { open: function () { openChat3(true); }, close: closeChat3, toggle: toggleChat3, add: function (n, t, mine, remote) { chatAdd3(n, t, mine, remote); }, log: function () { return CHAT.items.slice(); }, state: function () { return { open: CHAT.open, unread: CHAT.unread, count: CHAT.items.length, max: CHAT.max }; } },
+    bubbles: function () { return C3.bubbles.map(function (b) { return { shown: !!b.shown, id: b.id, name: b._name || "", text: b._txt || "", me: b.el.classList.contains("me") }; }); },
     listen: function () { return listenBell(); }, live: { open: openLivePanel, close: closeLivePanel, state: LIVE },
     billboards: BB, parseYouTubeId: parseYouTubeId, audioSource: function () { return audioSourceInfo(ST.room); },
     audio: audio, RT: RT, ST: ST, FX: FX, player: player,
@@ -4244,7 +4307,7 @@ function onPhaseUI(prev, p) {
     lockWishUI(false);
   }
 }
-phaseHook = function (prev, p) { onPhaseUI(prev, p); updateBellPreviewUI(); };
+phaseHook = function (prev, p) { onPhaseUI(prev, p); updateBellPreviewUI(); if (p === "ring" && typeof closeChat3 === "function") closeChat3(); };
 
 function onStrikeUI(i) {
   if (i < 0) return;
@@ -5791,6 +5854,100 @@ function buildBillboard(parent, o, cw, ch) {
   BB.mesh[slot] = scr;
   if (slot === "left") BB.grpL = grp; else BB.grpR = grp;
   return scr;
+}
+
+
+/* =====================================================================
+   💬 접히는 채팅 드로어 — 최근 대화 로그(최대 80개) · 안 읽은 뱃지 · 00:00 자동 닫힘
+   - 기본 상태는 접힘(숨김). 하단 독의 💬 채팅 버튼으로 열고 닫는다.
+   - say()가 불릴 때마다 채팅 로그에 쌓이고, 머리 위 말풍선은 내 것 + 최근 3개만 짧게.
+   ===================================================================== */
+const CHAT = { open: false, unread: 0, max: 80, items: [], seq: 0 };
+
+function chatClock3(ts) {
+  const d = new Date(ts + 9 * 3600 * 1000);
+  return pad2(d.getUTCHours()) + ":" + pad2(d.getUTCMinutes());
+}
+function chatName3(e) {
+  return String((e && e.name) || "손님").replace(/[\r\n<>]/g, " ").trim().slice(0, 10) || "손님";
+}
+function chatUpdateBadge3() {
+  const b = $("chatBadge"); if (!b) return;
+  const n = CHAT.unread;
+  b.textContent = n > 99 ? "99+" : String(n);
+  b.classList.toggle("on", n > 0);
+}
+function chatUpdateCount3() {
+  const c = $("chatCount"); if (c) c.textContent = CHAT.items.length + "개";
+}
+function chatScrollBottom3(force) {
+  const box = $("chatLog"); if (!box) return;
+  // 위로 스크롤해 예전 대화를 읽는 중이면 방해하지 않는다
+  if (!force && box.scrollHeight - box.scrollTop - box.clientHeight > 36) return;
+  box.scrollTop = box.scrollHeight;
+}
+/* say() → 채팅 로그 (전체 히스토리) */
+function chatOnSay3(e, text) {
+  if (!ST.entered) return;
+  const mine = !!(e && e.isPlayer && !e.remote);
+  chatAdd3(chatName3(e), text, mine, !!(e && e.remote));
+}
+function chatAdd3(name, text, mine, remote) {
+  const box = $("chatLog"); if (!box) return;
+  // 새 줄이 붙기 전에 맨 아래를 보고 있었는지 기억 — 보고 있었다면 끝을 따라가고, 위로 올려 읽는 중이면 방해하지 않는다
+  const stick = CHAT.open && (box.scrollHeight - box.scrollTop - box.clientHeight <= 24);
+  const item = { id: ++CHAT.seq, name: String(name || "손님").slice(0, 12), text: String(text || "").slice(0, 25), mine: !!mine, remote: !!remote, ts: vnow() };
+  CHAT.items.push(item);
+  const row = document.createElement("div");
+  row.className = "ch-item" + (item.mine ? " me" : (item.remote ? " remote" : ""));
+  const top = document.createElement("div"); top.className = "ch-top";
+  const nm = document.createElement("span"); nm.className = "ch-name"; nm.textContent = item.mine ? item.name + " · 나" : item.name;
+  const tm = document.createElement("span"); tm.className = "ch-time"; tm.textContent = chatClock3(item.ts);
+  top.appendChild(nm); top.appendChild(tm);
+  const tx = document.createElement("span"); tx.className = "ch-text"; tx.textContent = item.text;
+  row.appendChild(top); row.appendChild(tx);
+  box.appendChild(row);
+  while (CHAT.items.length > CHAT.max) { CHAT.items.shift(); if (box.firstChild) box.removeChild(box.firstChild); }
+  chatUpdateCount3();
+  if (!CHAT.open) {
+    if (!mine) { CHAT.unread++; chatUpdateBadge3(); }
+  } else if (stick || mine) {
+    chatScrollBottom3(true);
+  }
+}
+function openChat3(focus) {
+  if (!ST.entered) return;
+  if (CHAT.open) { if (focus && !isTouchDevice) { const i0 = $("wishInput"); if (i0) i0.focus(); } return; }
+  CHAT.open = true; CHAT.unread = 0; chatUpdateBadge3();
+  const p = $("chatPanel"), b = $("chatBtn");
+  if (p) { p.classList.add("on"); p.setAttribute("aria-hidden", "false"); }
+  if (b) { b.classList.add("on"); b.setAttribute("aria-expanded", "true"); }
+  document.body.classList.add("chat-open");
+  const cp = $("ctrlPanel"); if (cp) cp.classList.remove("on");
+  if (typeof LIVE !== "undefined" && LIVE.open && window.innerWidth <= 640 && typeof closeLivePanel === "function") closeLivePanel();
+  requestAnimationFrame(function () { chatScrollBottom3(true); });
+  if (focus && !isTouchDevice) {
+    const inp = $("wishInput");
+    if (inp) { try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); } }
+  }
+}
+function closeChat3() {
+  if (!CHAT.open) return;
+  CHAT.open = false;
+  const p = $("chatPanel"), b = $("chatBtn");
+  if (p) { p.classList.remove("on"); p.setAttribute("aria-hidden", "true"); }
+  if (b) { b.classList.remove("on"); b.setAttribute("aria-expanded", "false"); }
+  document.body.classList.remove("chat-open");
+  const inp = $("wishInput"); if (inp && document.activeElement === inp) inp.blur();
+}
+function toggleChat3() { if (CHAT.open) closeChat3(); else openChat3(true); }
+function initChat3() {
+  const b = $("chatBtn"), c = $("chatClose");
+  if (b) b.addEventListener("click", function (ev) { ev.stopPropagation(); toggleChat3(); });
+  if (c) c.addEventListener("click", function (ev) { ev.stopPropagation(); closeChat3(); });
+  const p = $("chatPanel");
+  if (p) p.addEventListener("pointerdown", function (ev) { ev.stopPropagation(); });
+  chatUpdateBadge3(); chatUpdateCount3();
 }
 
 
