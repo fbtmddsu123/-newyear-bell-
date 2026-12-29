@@ -398,6 +398,41 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 }
 
 </style>
+<style>
+
+/* ===== 상단 한 줄 공지 (/notices/current) ===== */
+.top-notice{position:absolute;left:50%;top:92px;transform:translateX(-50%) translateY(-6px);max-width:min(760px,calc(100vw - 28px));padding:7px 16px;border-radius:999px;background:linear-gradient(180deg,rgba(48,36,14,.92),rgba(22,16,8,.92));border:1px solid rgba(245,200,115,.38);color:#fff1d2;font-size:12.5px;font-weight:700;letter-spacing:.01em;box-shadow:0 8px 26px rgba(0,0,0,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;z-index:9}
+.top-notice.on{opacity:1;transform:translateX(-50%)}
+@media (max-width:560px){.top-notice{top:104px;font-size:11px;padding:5px 12px}}
+/* ===== 밴 안내 + 관리자 채팅 조작 버튼 ===== */
+#chatBannedMsg{flex:none;margin:6px 8px 0;padding:7px 10px;border-radius:10px;background:rgba(120,30,30,.35);border:1px solid rgba(255,138,122,.45);color:#ffc9c0;font-size:11.5px;font-weight:700;text-align:center}
+#wishBox.banned{opacity:.55}
+.ch-item .ch-ops{display:flex;justify-content:flex-end;gap:5px;margin-top:4px}
+.ch-op{height:22px;padding:0 8px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#e8edf9;font-size:10.5px;font-weight:700;font-family:inherit;cursor:pointer;line-height:1}
+.ch-op.ch-del:hover{background:rgba(255,120,110,.25);border-color:rgba(255,140,130,.6)}
+.ch-op.ch-ban{border-color:rgba(255,150,110,.45);color:#ffd0b8}
+.ch-op.ch-ban:hover{background:rgba(255,120,60,.25)}
+/* ===== KuriLab 관리자 바/패널 (?admin=1 일 때만 JS가 생성) ===== */
+.fb-admin-bar{display:flex;align-items:center;gap:6px;pointer-events:auto}
+.fb-admin-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:linear-gradient(180deg,#f8d794,#dca049);color:#231606;font-size:11.5px;font-weight:800;letter-spacing:.02em;box-shadow:0 2px 14px rgba(230,170,80,.35);white-space:nowrap}
+.fb-admin-btn{height:28px;padding:0 11px;border-radius:999px;border:1px solid rgba(245,200,115,.55);background:rgba(20,24,44,.86);color:#ffe9c2;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.fb-admin-btn:hover{background:rgba(52,40,18,.92)}
+.fb-admin-btn.primary{background:linear-gradient(180deg,#f8d794,#dca049);color:#231606;border-color:transparent}
+.fb-admin-panel{position:absolute;right:16px;top:128px;width:296px;max-width:calc(100vw - 24px);max-height:60vh;overflow-y:auto;padding:12px;border-radius:16px;background:linear-gradient(168deg,rgba(20,27,52,.9),rgba(9,13,28,.94));border:1px solid rgba(245,200,115,.4);box-shadow:0 20px 56px rgba(0,0,0,.55);pointer-events:auto;display:none;z-index:22;text-align:left}
+.fb-admin-panel.on{display:block}
+.fb-admin-panel h4{margin:0 0 8px;font-size:12px;letter-spacing:.05em;color:#f6dfb4;font-weight:800;display:flex;align-items:center;justify-content:space-between}
+.fb-admin-panel .adm-sec{padding:8px 0;border-top:1px solid rgba(255,255,255,.08)}
+.fb-admin-panel .adm-t{font-size:11px;font-weight:700;color:#cfd8ef;margin-bottom:6px}
+.fb-admin-panel input[type=text]{width:100%;height:30px;padding:0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(8,12,26,.72);color:#f4f7ff;font-family:inherit;font-size:12px;box-sizing:border-box}
+.fb-admin-panel .adm-row{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.fb-admin-panel .adm-note{font-size:10.5px;color:#8d9ab8;line-height:1.4;margin-top:6px}
+.fb-ban-row{display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:8px;background:rgba(255,255,255,.05);margin-top:5px;font-size:10.5px;color:#e8edf9}
+.fb-ban-row .fb-ban-uid{font-family:ui-monospace,monospace;color:#ffd0b8;overflow:hidden;text-overflow:ellipsis;max-width:88px;white-space:nowrap}
+.fb-ban-row .fb-ban-reason{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#aab6d4}
+.fb-ban-empty{font-size:10.5px;color:#8d9ab8;padding:4px 0}
+@media (max-width:560px){.fb-admin-bar{gap:4px}.fb-admin-badge{font-size:10px;padding:4px 9px}.fb-admin-btn{font-size:10.5px;height:26px;padding:0 9px}.fb-admin-panel{right:8px;left:8px;width:auto;top:112px}}
+
+</style>
 </head>
 
 <body data-room="kr" data-phase="free">
@@ -449,6 +484,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 
   <div id="zoomCtl" role="group" aria-label="확대·축소"><button type="button" id="zoomIn" aria-label="확대" title="확대">+</button><button type="button" id="zoomOut" aria-label="축소" title="축소">−</button></div>
 
+  <div id="topNotice" class="top-notice" aria-live="polite"></div>
+
   <div id="hint"></div>
 
   <div id="joystick"><div class="j-base"></div><div id="jKnob"></div></div>
@@ -466,6 +503,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
       <span class="ch-count" id="chatCount">0개</span>
       <button type="button" id="chatClose" aria-label="채팅 닫기" title="채팅 닫기">✕</button>
     </div>
+    <div id="chatBannedMsg" hidden>운영 정책으로 채팅이 제한되었습니다.</div>
     <div id="chatLog" role="log" aria-live="polite" aria-label="최근 대화"></div>
       <div id="wishBox">
       <input id="wishInput" type="text" maxlength="25" autocomplete="off" spellcheck="false" enterkeyhint="send">
@@ -771,10 +809,10 @@ const TXT = {
     tabKrSub: "한국 · 보신각",
     demoBadge: "오프라인 데모 모드 · NPC와 함께",
     connectingBadge: "온라인 연결 중…",
-    onlineBadge: "온라인 접속 중",
+    onlineBadge: "실시간 접속 중",
     failBadge: "온라인 연결 실패 · 데모 모드(NPC와 함께)",
     cntDemo: function (n) { return "NPC " + n + "명과 함께"; },
-    cntOnline: function (n) { return "지금 " + n + "명 함께"; },
+    cntOnline: function (n) { return "함께하는 " + n + "명"; },
     cntConnecting: "연결 중…",
     phaseFree: "자유 산책", phaseGather: "종 앞으로 집결", phaseRing: "타종 중", phaseAfter: "새해가 밝았습니다",
     freeCount: function (hms) { return "2027년 새해까지 " + hms; },
@@ -3746,6 +3784,7 @@ function boot3() {
   bindEntryEvents();
   bindGameEvents3();
   if (typeof initChat3 === "function") initChat3();
+  if (typeof adminInit3 === "function") adminInit3();
   setupBanner();
   if (IS_TEST) $("testBar").classList.add("on");
   window.addEventListener("resize", resizeView3);
@@ -3767,11 +3806,12 @@ function boot3() {
       };
     },
     vnow: vnow, jumpVirtual: jumpVirtual, jumpPreview: jumpToPreview, strike: manualStrike, say: function (t) { say(player, t); rtPushNow(); },
-    chat: { open: function () { openChat3(true); }, close: closeChat3, toggle: toggleChat3, add: function (n, t, mine, remote) { chatAdd3(n, t, mine, remote); }, log: function () { return CHAT.items.slice(); }, state: function () { return { open: CHAT.open, unread: CHAT.unread, count: CHAT.items.length, max: CHAT.max }; } },
+    chat: { open: function () { openChat3(true); }, close: closeChat3, toggle: toggleChat3, add: function (n, t, mine, remote, opts) { return chatAdd3(n, t, mine, remote, opts); }, clear: function () { chat3Clear3(); }, log: function () { return CHAT.items.map(function (it) { return { id: it.id, key: it.key, uid: it.uid, name: it.name, text: it.text, mine: it.mine, remote: it.remote, ts: it.ts }; }); }, state: function () { return { open: CHAT.open, unread: CHAT.unread, count: CHAT.items.length, max: CHAT.max }; } },
     bubbles: function () { return C3.bubbles.map(function (b) { return { shown: !!b.shown, id: b.id, name: b._name || "", text: b._txt || "", me: b.el.classList.contains("me") }; }); },
     listen: function () { return listenBell(); }, live: { open: openLivePanel, close: closeLivePanel, state: LIVE },
     billboards: BB, parseYouTubeId: parseYouTubeId, audioSource: function () { return audioSourceInfo(ST.room); },
     audio: audio, RT: RT, ST: ST, FX: FX, player: player,
+    fb: { info: function () { return (typeof fbDebugInfo === "function") ? fbDebugInfo() : null; }, isAdminEmail: function (e) { return (typeof fbIsAdminEmail === "function") ? fbIsAdminEmail(e) : false; }, previewAdmin: function (v) { return (typeof adminPreview3 === "function") ? adminPreview3(v) : false; }, admin: (typeof ADMIN !== "undefined") ? ADMIN : null },
     camera: { state: function () { return { mode: CAM.mode, kind: CAM.kind, override: CAM.override, yaw: CAM.curYaw, pitch: CAM.curPitch, dist: CAM.curDist, lift: CAM.curLookLift, fov: W3.camera.fov, tx: CAM.curTgt.x, ty: CAM.curTgt.y, tz: CAM.curTgt.z, tpsYaw: CAM.tpsYaw, tpsPitch: CAM.tpsPitch, tpsDist: CAM.tpsDist, tpsLift: TPS.lift }; }, set: setView3, orbit: orbitBy, zoom: orbitZoom, zoomBy: zoomBy, toggle: toggleCamMode3, resetTps: function () { CAM.tpsYaw = 0; CAM.tpsPitch = TPS.pitch; CAM.tpsDist = TPS.dist; }, reset: function () { CAM.mode = "auto"; CAM.override = null; updateCamToggleUI(); } },
     setView: setView3, bbHitTest: bbHitTest, groundHit: groundHit, three: W3,
     pause: function (v) { ANIM_PAUSE = !!v; }, freeze: function (sec) { FREEZE_SEC = (sec == null ? null : Number(sec)); lastSec = -1; if (sec != null && ST.entered) timelineUpdate(0, vnow()); },
@@ -3780,301 +3820,391 @@ function boot3() {
 }
 
 
-const myUid = "u" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+/* =====================================================================
+   🔥 Firebase 실시간 (v10 compat SDK · CDN 동적 로드)
+   - 일반 방문자 : 자동 익명 로그인 → /presence/{uid} · /chat(최근 40건) · /banned/{uid} · /notices/current
+   - 관리자      : ?admin=1 + Google 로그인(kurilab.ads@gmail.com) 일 때만 (s8_admin.js)
+   - 오프라인/차단/권한 없음 : SDK 미로드·오류 감지 시 로컬 데모 모드(NPC 인파)로 자동 폴백
+   ===================================================================== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAxR2UG4CYLMFPsfSlqRFQRsx6SS5-SHFQ",
+  authDomain: "kurilab-bell-2027.firebaseapp.com",
+  databaseURL: "https://kurilab-bell-2027-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "kurilab-bell-2027",
+  storageBucket: "kurilab-bell-2027.firebasestorage.app",
+  messagingSenderId: "724226534464",
+  appId: "1:724226534464:web:45e40ee52ff4775aeb03a5"
+};
+const FB_ADMIN_EMAIL = "kurilab.ads@gmail.com";
+const FB_SDK_URLS = [
+  "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js",
+  "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js",
+  "https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"
+];
+const CHAT_LAST_N = 40;          // 최근 40건 구독 (limitToLast)
+const CHAT_MAXLEN = 25;          // 메시지 최대 글자 수 (규칙은 40자까지 허용)
+const CHAT_COOLDOWN_MS = 2000;   // 도배 방지 쿨다운
+const FB_PRESENCE_HEARTBEAT_MS = 1100;
+const FB_PRESENCE_STALE_MS = 45000;
+
+let myUid = "local-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const RT = {
-  mode: "demo",            // demo | connecting | firebase | supabase | fallback
-  roomName: "kr", roomKey: "",
+  mode: "demo",            // demo | connecting | firebase | fallback
+  roomName: "kr", roomKey: "main",
   users: new Map(),        // uid -> remote entity
-  gen: 0, _abort: null, _sbTimer: null, _fb: null, _sb: null,
-  _lastPush: 0, _lastPrune: 0, _pushing: false
+  gen: 0,
+  _lastPush: 0, _lastPrune: 0,
+  _online: false, _authBusy: false, _authBound: false, _errored: false,
+  _app: null, _auth: null, _db: null, _user: null,
+  _attachedUid: "", _presenceUid: "", _subs: [],
+  _serverOffset: 0
 };
 
-function rtRoomKey(roomName) {
-  const rooms = REALTIME_CONFIG.rooms || {};
-  return String(rooms[roomName] || roomName);
+function fbIsAdminEmail(email) {
+  return String(email || "").trim().toLowerCase() === FB_ADMIN_EMAIL.toLowerCase();
 }
-function rtPackageSelf() {
-  return {
-    n: player.name, g: player.gender, p: player.pal, c: player.hat ? 1 : 0,
-    x: Math.round(player.x * 100) / 100, y: Math.round(player.y * 100) / 100,
-    d: player.dir, s: Math.round(player.speed * 10) / 10,
-    w: player.wish || "", wt: Math.round((player.wishAt || 0) * 1000) || 0,
-    e: player.emote || "", et: Math.round((player.emoteAt || 0) * 1000) || 0
-  };
+function fbServerNow() { return Date.now() + (RT._serverOffset || 0); }
+
+/* ---------- SDK 로드 (실패/오프라인이면 false → 로컬 데모 폴백) ---------- */
+function fbLoadScript(src, timeoutMs) {
+  return new Promise(function (resolve) {
+    var s = document.createElement("script");
+    s.src = src;
+    s.async = true;
+    var done = false;
+    var to = setTimeout(function () { if (!done) { done = true; resolve(false); } }, timeoutMs || 6000);
+    s.onload = function () { if (!done) { done = true; clearTimeout(to); resolve(true); } };
+    s.onerror = function () { if (!done) { done = true; clearTimeout(to); resolve(false); } };
+    try { (document.head || document.documentElement).appendChild(s); }
+    catch (e) { if (!done) { done = true; clearTimeout(to); resolve(false); } }
+  });
+}
+async function fbLoadSdk() {
+  if (window.firebase && window.firebase.initializeApp && window.firebase.auth && window.firebase.database) return true;
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
+  try {
+    for (var i = 0; i < FB_SDK_URLS.length; i++) {
+      var ok = await fbLoadScript(FB_SDK_URLS[i]);
+      if (!ok) return false;
+    }
+    return !!(window.firebase && window.firebase.initializeApp && window.firebase.auth && window.firebase.database);
+  } catch (e) { return false; }
 }
 
+/* ---------- 모드/수명주기 ---------- */
 function rtSetMode(mode, gen) {
   if (gen !== undefined && gen !== RT.gen) return;
   RT.mode = mode;
-  if (mode !== "firebase" && mode !== "supabase") RT.users.clear();
+  if (mode !== "firebase") RT.users.clear();
   if (typeof onRtMode === "function") onRtMode(mode);
 }
-
-function rtStop() {
-  RT.gen++;
-  if (RT._abort) { try { RT._abort.abort(); } catch (e) {} RT._abort = null; }
-  if (RT._sbTimer) { clearInterval(RT._sbTimer); RT._sbTimer = null; }
-  RT._fb = null; RT._sb = null; RT._pushing = false;
+function fbDetach(clearChat) {
+  if (RT._db) {
+    try {
+      if (RT._presenceUid) {
+        var r = RT._db.ref("presence/" + RT._presenceUid);
+        try { r.onDisconnect().cancel(); } catch (e) {}
+        r.remove().catch(function () {});
+      }
+    } catch (e) {}
+    for (var i = 0; i < RT._subs.length; i++) {
+      var s = RT._subs[i];
+      try { s.ref.off(s.ev, s.fn); } catch (e) {}
+    }
+  }
+  RT._subs = [];
+  RT._presenceUid = "";
+  RT._attachedUid = "";
   RT.users.clear();
+  if (clearChat && typeof chat3Clear3 === "function") chat3Clear3();
 }
-
 function rtRemoveSelf() {
   try {
-    if (RT._fb && RT.mode === "firebase") {
-      fetch(RT._fb.userUrl, { method: "DELETE", keepalive: true }).catch(function () {});
-    } else if (RT._sb && RT.mode === "supabase") {
-      const url = RT._sb.base + "/rest/v1/" + RT._sb.table + "?room=eq." + encodeURIComponent(RT.roomKey) + "&uid=eq." + encodeURIComponent(myUid);
-      fetch(url, { method: "DELETE", keepalive: true, headers: RT._sb.headers }).catch(function () {});
+    if (RT._db && RT._presenceUid) {
+      var r = RT._db.ref("presence/" + RT._presenceUid);
+      try { r.onDisconnect().cancel(); } catch (e) {}
+      r.remove().catch(function () {});
     }
   } catch (e) {}
 }
+function rtStop() {
+  RT.gen++;
+  RT._online = false;
+  fbDetach(false);
+  RT.users.clear();
+}
 
-function rtStart(roomName) {
+async function rtStart(roomName) {
   rtRemoveSelf();
   rtStop();
-  RT.roomName = roomName;
-  RT.roomKey = rtRoomKey(roomName);
+  RT.roomName = roomName || "kr";
+  RT.roomKey = "main";
   RT.users.clear();
-  const gen = RT.gen;
-  const provider = REALTIME_CONFIG.provider || "none";
-  if (provider === "firebase" && REALTIME_CONFIG.firebase && String(REALTIME_CONFIG.firebase.databaseURL || "").trim()) {
-    rtFirebaseStart(gen);
-  } else if (provider === "supabase" && REALTIME_CONFIG.supabase && String(REALTIME_CONFIG.supabase.url || "").trim() && String(REALTIME_CONFIG.supabase.anonKey || "").trim()) {
-    rtSupabaseStart(gen);
-  } else {
-    rtSetMode("demo", gen);
+  RT._errored = false;
+  RT._online = true;
+  var gen = RT.gen;
+  rtSetMode("connecting", gen);
+  var ok = await fbLoadSdk();
+  if (gen !== RT.gen || !RT._online) return;
+  if (!ok) {
+    console.warn("[rt] Firebase SDK를 불러오지 못해 로컬 데모 모드로 실행합니다.");
+    rtSetMode("fallback", gen);
+    return;
+  }
+  try {
+    if (!window.firebase.apps || !window.firebase.apps.length) window.firebase.initializeApp(FIREBASE_CONFIG);
+    RT._app = window.firebase.app();
+    RT._auth = window.firebase.auth();
+    RT._db = window.firebase.database();
+    if (!RT._authBound) {
+      RT._authBound = true;
+      RT._auth.onAuthStateChanged(fbOnAuth);
+    }
+    fbOnAuth(RT._auth.currentUser || null);
+  } catch (err) {
+    console.warn("[rt] Firebase 초기화 실패 → 로컬 데모 모드", err && (err.code || err.message));
+    if (gen === RT.gen) rtSetMode("fallback", gen);
   }
 }
 
-/* ---------- 접속자 데이터 반영 ---------- */
+/* ---------- 인증 (익명 자동 로그인 · 관리자 Google) ---------- */
+function fbOnAuth(user) {
+  if (!RT._online) return;
+  if (!user) {
+    if (RT._authBusy) return;
+    RT._authBusy = true;
+    RT._auth.signInAnonymously().then(function () { RT._authBusy = false; })
+      .catch(function (err) {
+        RT._authBusy = false;
+        console.warn("[rt] 익명 로그인 실패 → 로컬 데모 모드로 폴백", err && (err.code || err.message));
+        if (RT._online && !RT._errored) { RT._errored = true; rtSetMode("fallback"); }
+      });
+    return;
+  }
+  var email = String(user.email || "").toLowerCase();
+  if (email && !fbIsAdminEmail(email)) {
+    // 허용되지 않은 Google 계정 → 안내 후 즉시 로그아웃 (그러면 다시 익명 로그인)
+    if (typeof showToast === "function") showToast("관리자 권한이 없는 계정입니다.");
+    if (typeof adminSetAuthed === "function") adminSetAuthed(false, "");
+    RT._auth.signOut().catch(function () {});
+    return;
+  }
+  fbAttach(user);
+}
+
+function fbSub(ref, ev, fn) {
+  var wrapped = function (snap) { try { fn(snap); } catch (e) { console.warn("[rt] listener error", e); } };
+  RT._subs.push({ ref: ref, ev: ev, fn: wrapped });
+  ref.on(ev, wrapped, fbOnDbError);
+}
+
+function fbOnDbError(err) {
+  if (RT._errored || !RT._online) return;
+  RT._errored = true;
+  var msg = String((err && (err.code || err.message)) || err || "");
+  console.warn("[rt] Firebase Database 오류 → 로컬 데모 모드로 폴백:", msg);
+  try { fbDetach(true); } catch (e) {}
+  rtSetMode("fallback");
+}
+function fbWriteErr(err) {
+  if (!RT._online) return;
+  var code = String((err && (err.code || err.message)) || err || "");
+  if (!RT._errored && (code.indexOf("permission") >= 0 || code.indexOf("PERMISSION_DENIED") >= 0)) {
+    RT._errored = true;
+    console.warn("[rt] Firebase 쓰기 권한 없음 → 로컬 데모 모드로 폴백:", code);
+    try { fbDetach(true); } catch (e) {}
+    rtSetMode("fallback");
+  }
+}
+
+function fbAttach(user) {
+  if (!RT._db || !user) return;
+  if (RT._attachedUid === user.uid && RT.mode === "firebase") return;
+  fbDetach(false);
+  RT._user = user;
+  myUid = user.uid;
+  RT._attachedUid = user.uid;
+  var email = String(user.email || "").toLowerCase();
+  var isAdmin = fbIsAdminEmail(email);
+  if (typeof adminSetAuthed === "function") adminSetAuthed(isAdmin, email);
+  if (typeof chat3Clear3 === "function") chat3Clear3();
+  if (typeof chat3SetBanned === "function") chat3SetBanned(false, "");
+  rtSetMode("firebase");
+  var db = RT._db;
+
+  fbSub(db.ref(".info/serverTimeOffset"), "value", function (s) { RT._serverOffset = Number(s.val()) || 0; });
+
+  // 내 접속 정보: /presence/{uid} = { name, x, z, joinedAt, g, pal, dir, at } + onDisconnect().remove()
+  RT._presenceUid = user.uid;
+  fbWritePresence(true);
+
+  // 접속자 목록
+  fbSub(db.ref("presence"), "value", function (snap) { fbApplyPresence(snap.val() || {}); });
+
+  // 채팅: 최근 40건 실시간 구독
+  var chatRef = db.ref("chat").limitToLast(CHAT_LAST_N);
+  fbSub(chatRef, "child_added", fbChatAdded);
+  fbSub(chatRef, "child_removed", function (snap) { if (typeof chatRemoveByKey3 === "function") chatRemoveByKey3(snap.key); });
+  fbSub(chatRef, "child_changed", function (snap) { var d = snap.val() || {}; if (typeof chatUpdateByKey3 === "function") chatUpdateByKey3(snap.key, d.text); });
+
+  // 내가 밴되었는지
+  fbSub(db.ref("banned/" + user.uid), "value", function (snap) {
+    var v = snap.val();
+    if (typeof chat3SetBanned === "function") chat3SetBanned(!!v, v && v.reason);
+  });
+
+  // 상단 한 줄 공지
+  fbSub(db.ref("notices/current"), "value", function (snap) {
+    if (typeof chat3ShowNotice === "function") chat3ShowNotice(snap.val());
+  });
+
+  if (typeof updatePresenceText === "function") updatePresenceText();
+}
+
+/* ---------- 내 좌표/접속 정보 쓰기 ---------- */
+function fbWritePresence(initial) {
+  if (!RT._db || !RT._presenceUid || typeof player === "undefined" || !player) return;
+  var payload = {
+    name: String(player.name || "손님").replace(/[\r\n<>]/g, " ").trim().slice(0, 10) || "손님",
+    x: Math.round(player.x * 100) / 100,
+    z: Math.round(player.y * 100) / 100,
+    g: player.gender === "f" ? "f" : "m",
+    pal: (player.pal | 0) % PALETTES.length,
+    dir: player.dir || "up",
+    at: firebase.database.ServerValue.TIMESTAMP
+  };
+  var ref = RT._db.ref("presence/" + RT._presenceUid);
+  try {
+    if (initial) {
+      payload.joinedAt = firebase.database.ServerValue.TIMESTAMP;
+      ref.set(payload).catch(fbWriteErr);
+      ref.onDisconnect().remove().catch(function () {});
+    } else {
+      ref.update(payload).catch(fbWriteErr);
+    }
+  } catch (e) {}
+}
+function rtPushNow() {
+  if (RT.mode !== "firebase") return;
+  RT._lastPush = performance.now();
+  fbWritePresence(false);
+}
+function rtTick(dt) {
+  if (RT.mode !== "firebase") return;
+  var now = performance.now();
+  if (now - RT._lastPush >= FB_PRESENCE_HEARTBEAT_MS) {
+    RT._lastPush = now;
+    fbWritePresence(false);
+  }
+  if (now - RT._lastPrune > 5000) {
+    RT._lastPrune = now;
+    fbPruneStale();
+  }
+}
+function fbPruneStale() {
+  var now = fbServerNow();
+  var dead = [];
+  RT.users.forEach(function (e, uid) {
+    if (e && e._at && now - e._at > FB_PRESENCE_STALE_MS) dead.push(uid);
+  });
+  for (var i = 0; i < dead.length; i++) RT.users.delete(dead[i]);
+  if (dead.length && typeof updatePresenceText === "function") updatePresenceText();
+}
+
+/* ---------- 접속자 반영 ---------- */
+function fbApplyPresence(all) {
+  var now = fbServerNow();
+  var seen = Object.create(null);
+  for (var uid in all) {
+    if (!Object.prototype.hasOwnProperty.call(all, uid)) continue;
+    if (uid === myUid) continue;
+    var d = all[uid];
+    if (!d || typeof d !== "object") continue;
+    var at = Number(d.at) || 0;
+    if (at && now - at > FB_PRESENCE_STALE_MS) continue;   // 서버에 남은 유령 노드 무시
+    seen[uid] = 1;
+    rtApplyUser(uid, d);
+  }
+  var dead = [];
+  RT.users.forEach(function (e, k) { if (!seen[k]) dead.push(k); });
+  for (var i = 0; i < dead.length; i++) RT.users.delete(dead[i]);
+  if (typeof updatePresenceText === "function") updatePresenceText();
+}
 function rtApplyUser(uid, d) {
   if (!d || typeof d !== "object" || uid === myUid) return;
-  const now = performance.now();
-  const x = Number(d.x), y = Number(d.y);
-  if (!isFinite(x) || !isFinite(y)) return;
-  const nm = String(d.n == null ? "" : d.n).replace(/[\r\n<>]/g, " ").trim().slice(0, 10) || "손님";
-  let e = RT.users.get(uid);
+  var now = performance.now();
+  var x = Number(d.x), z = Number(d.z != null ? d.z : d.y);
+  if (!isFinite(x) || !isFinite(z)) return;
+  var nm = String(d.name != null ? d.name : (d.n == null ? "" : d.n)).replace(/[\r\n<>]/g, " ").trim().slice(0, 10) || "손님";
+  var e = RT.users.get(uid);
   if (!e) {
-    const hu = hashStr(uid);
+    var hu = hashStr(uid);
     e = {
       id: "rt-" + uid, uid: uid, isPlayer: false, remote: true, name: nm,
-      gender: d.g === "f" ? "f" : "m", pal: (Number(d.p) | 0) % PALETTES.length,
-      skin: SKINS[hu % SKINS.length], hair: HAIRS[(hu >> 3) % HAIRS.length], hat: !!d.c,
-      x: x, y: y, rx: x, ry: y, vx: 0, vy: 0, dir: "down", rdir: d.d || "down",
+      gender: d.g === "f" ? "f" : "m", pal: (Number(d.pal != null ? d.pal : d.p) | 0) % PALETTES.length,
+      skin: SKINS[hu % SKINS.length], hair: HAIRS[(hu >> 3) % HAIRS.length], hat: false,
+      x: x, y: z, rx: x, ry: z, vx: 0, vy: 0, dir: "down", rdir: (d.dir === "up" || d.dir === "down" || d.dir === "left" || d.dir === "right") ? d.dir : "down",
       walkT: Math.random() * 6, moving: false, speed: 3.7, state: "free", slot: null, moveTarget: null,
-      wish: "", wishAt: -999, wishDur: 8.6, wishId: 0, emote: null, emoteAt: -999, bowAt: -999,
+      wish: "", wishAt: -999, wishDur: 4.2, wishId: 0, emote: null, emoteAt: -999, bowAt: -999,
       seed: (hu % 1000) / 1000, pause: 0, tx: 0, ty: 0, breathT: 1 + Math.random() * 2,
-      lastSeen: now, _w: "", _wt: 0, _e: ""
+      lastSeen: now, nextWishAt: 99999, _at: 0
     };
     RT.users.set(uid, e);
     if (ST.gatherStarted) {
-      const ang = 0.25 + ((hu % 997) / 997) * (Math.PI - 0.5);
+      var ang = 0.25 + ((hu % 997) / 997) * (Math.PI - 0.5);
       e.slot = { x: GATHER.cx + Math.cos(ang) * 6.1, y: GATHER.cy + Math.sin(ang) * 3.9 };
       e.state = "toSlot";
     }
   } else {
     e.name = nm;
     e.gender = d.g === "f" ? "f" : "m";
-    e.pal = (Number(d.p) | 0) % PALETTES.length;
-    e.hat = !!d.c;
+    e.pal = (Number(d.pal) | 0) % PALETTES.length;
   }
-  e.rx = clamp(x, -32, 32); e.ry = clamp(y, -32, 32);
-  e.rdir = (d.d === "up" || d.d === "down" || d.d === "left" || d.d === "right") ? d.d : e.rdir;
-  if (typeof d.s === "number") e.speed = clamp(d.s, 1, 8);
-  const w = String(d.w == null ? "" : d.w).replace(/\s+/g, " ").trim().slice(0, 25);
-  const wt = Number(d.wt) || 0;
-  if (w && w !== e._w && wt !== e._wt) { e._w = w; e._wt = wt; say(e, w); }
-  else if (w && w !== e._w && !wt) { e._w = w; say(e, w); }
-  if (d.e === "pray" && e._e !== "pray") { e.emote = "pray"; e.emoteAt = T; }
-  e._e = d.e || "";
+  e.rx = clamp(x, -32, 32); e.ry = clamp(z, -32, 32);
+  e.rdir = (d.dir === "up" || d.dir === "down" || d.dir === "left" || d.dir === "right") ? d.dir : e.rdir;
+  e._at = Number(d.at) || 0;
   e.lastSeen = now;
 }
-
-function rtPrune() {
-  const now = performance.now();
-  const stale = REALTIME_CONFIG.staleMs || 9000;
-  const dead = [];
-  RT.users.forEach(function (e, uid) { if (now - e.lastSeen > stale) dead.push(uid); });
-  for (let i = 0; i < dead.length; i++) RT.users.delete(dead[i]);
-}
-
-function rtTick(dt) {
-  if (RT.mode !== "firebase" && RT.mode !== "supabase") return;
-  if (T - RT._lastPrune > 1.2) { RT._lastPrune = T; rtPrune(); }
-  const tick = (REALTIME_CONFIG.tickMs || 180) / 1000;
-  if (T - RT._lastPush < tick) return;
-  RT._lastPush = T;
-  rtPush(false);
-}
-function rtPushNow() {
-  if (RT.mode !== "firebase" && RT.mode !== "supabase") return;
-  RT._lastPush = T;
-  rtPush(true);
-}
-function rtPush(force) {
-  if (RT.mode === "firebase") rtFbPush();
-  else if (RT.mode === "supabase") rtSbPush(false);
-}
-
-/* ---------- Firebase RTDB (REST + SSE) ---------- */
-async function rtFirebaseStart(gen) {
-  const cfg = REALTIME_CONFIG.firebase || {};
-  const base = String(cfg.databaseURL || "").trim().replace(/\/+$/, "");
-  if (!base) { rtSetMode("demo", gen); return; }
-  rtSetMode("connecting", gen);
-  try {
-    let auth = "";
-    if (cfg.apiKey) {
-      try {
-        const r = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + encodeURIComponent(cfg.apiKey), {
-          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ returnSecureToken: true })
-        });
-        const j = await r.json();
-        if (j && j.idToken) auth = "?auth=" + encodeURIComponent(j.idToken);
-      } catch (e) { /* 익명 인증 실패 → 공개 규칙으로 시도 */ }
-      if (gen !== RT.gen) return;
-    }
-    const root = base + "/rooms/" + encodeURIComponent(RT.roomKey) + "/users";
-    RT._fb = { userUrl: root + "/" + encodeURIComponent(myUid) + ".json" + auth, listUrl: root + ".json" + auth };
-    // 1) 내 노드 먼저 기록 (연결 확인 겸)
-    const ac1 = new AbortController(); RT._abort = ac1;
-    const to1 = setTimeout(function () { try { ac1.abort(); } catch (e) {} }, 8000);
-    const r1 = await fetch(RT._fb.userUrl, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rtPackageSelf()), signal: ac1.signal });
-    clearTimeout(to1);
-    if (gen !== RT.gen) return;
-    if (!r1.ok) throw new Error("PUT " + r1.status);
-    // 2) SSE 스트림 열기
-    const ac2 = new AbortController(); RT._abort = ac2;
-    const res = await fetch(RT._fb.listUrl, { headers: { "Accept": "text/event-stream" }, cache: "no-store", signal: ac2.signal });
-    if (!res.ok || !res.body) throw new Error("SSE " + res.status);
-    RT._lastPush = T;
-    rtSetMode("firebase", gen);
-    const reader = res.body.getReader();
-    const dec = new TextDecoder();
-    let buf = "";
-    while (true) {
-      const rd = await reader.read();
-      if (rd.done) break;
-      if (gen !== RT.gen) return;
-      buf += dec.decode(rd.value, { stream: true });
-      let idx;
-      while ((idx = buf.indexOf("\n\n")) >= 0) {
-        const frame = buf.slice(0, idx);
-        buf = buf.slice(idx + 2);
-        rtFbFrame(frame);
-      }
-    }
-    throw new Error("SSE closed");
-  } catch (err) {
-    if (gen !== RT.gen) return;
-    console.warn("[rt] Firebase 연결 실패 → 데모 모드로 폴백합니다.", err);
-    rtSetMode("fallback", gen);
-  }
-}
-
-function rtFbFrame(frame) {
-  let ev = "message", data = "";
-  const lines = String(frame).split("\n");
-  for (let i = 0; i < lines.length; i++) {
-    const ln = lines[i].trim();
-    if (ln.indexOf("event:") === 0) ev = ln.slice(6).trim();
-    else if (ln.indexOf("data:") === 0) data += ln.slice(5).trim();
-  }
-  if (!data) return;
-  let j = null;
-  try { j = JSON.parse(data); } catch (e) { return; }
-  if (!j) return;
-  if (ev === "put") {
-    const path = String(j.path || "/");
-    if (path === "/" || path === "") {
-      RT.users.clear();
-      const d = j.data || {};
-      for (const uid in d) rtApplyUser(uid, d[uid]);
-    } else {
-      const uid = path.split("/").filter(function (s) { return !!s; })[0];
-      if (uid) {
-        if (j.data == null) RT.users.delete(uid);
-        else rtApplyUser(uid, j.data);
-      }
-    }
-  } else if (ev === "patch") {
-    const d = j.data || {};
-    for (const uid in d) {
-      if (d[uid] == null) RT.users.delete(uid);
-      else rtApplyUser(uid, d[uid]);
-    }
-  }
-}
-
-function rtFbPush() {
-  if (!RT._fb || RT.mode !== "firebase" || RT._pushing) return;
-  RT._pushing = true;
-  fetch(RT._fb.userUrl, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rtPackageSelf()) })
-    .then(function () { RT._pushing = false; })
-    .catch(function () { RT._pushing = false; });
-}
-
-/* ---------- Supabase (REST 업서트 + 폴링) ---------- */
-async function rtSupabaseStart(gen) {
-  const s = REALTIME_CONFIG.supabase || {};
-  const base = String(s.url || "").trim().replace(/\/+$/, "");
-  if (!base || !s.anonKey) { rtSetMode("demo", gen); return; }
-  rtSetMode("connecting", gen);
-  const table = s.table || "bell_presence";
-  RT._sb = {
-    base: base, table: table, fails: 0,
-    headers: { "apikey": s.anonKey, "Authorization": "Bearer " + s.anonKey, "Content-Type": "application/json" }
-  };
-  try {
-    await rtSbPush(true);
-    if (gen !== RT.gen) return;
-    RT._lastPush = T;
-    rtSetMode("supabase", gen);
-    RT._sbTimer = setInterval(function () { rtSbPoll(gen); }, 900);
-    rtSbPoll(gen);
-  } catch (err) {
-    if (gen !== RT.gen) return;
-    console.warn("[rt] Supabase 연결 실패 → 데모 모드로 폴백합니다.", err);
-    rtSetMode("fallback", gen);
-  }
-}
-async function rtSbPush(strict) {
-  if (!RT._sb) return;
-  const row = { room: RT.roomKey, uid: myUid, data: rtPackageSelf(), updated_at: new Date().toISOString() };
-  try {
-    const headers = Object.assign({}, RT._sb.headers, { "Prefer": "resolution=merge-duplicates,return=minimal" });
-    const r = await fetch(RT._sb.base + "/rest/v1/" + RT._sb.table, { method: "POST", headers: headers, body: JSON.stringify([row]) });
-    if (!r.ok) throw new Error("supabase " + r.status);
-  } catch (e) { if (strict) throw e; }
-}
-async function rtSbPoll(gen) {
-  if (!RT._sb || gen !== RT.gen) return;
-  try {
-    const url = RT._sb.base + "/rest/v1/" + RT._sb.table + "?room=eq." + encodeURIComponent(RT.roomKey) + "&select=uid,data,updated_at";
-    const r = await fetch(url, { headers: RT._sb.headers });
-    if (!r.ok) throw new Error("poll " + r.status);
-    const rows = await r.json();
-    if (gen !== RT.gen) return;
-    RT._sb.fails = 0;
-    const nowMs = Date.now();
-    for (let i = 0; i < rows.length; i++) {
-      const row = rows[i];
-      if (!row || row.uid === myUid) continue;
-      const updated = Date.parse(row.updated_at);
-      if (isFinite(updated) && nowMs - updated > (REALTIME_CONFIG.staleMs || 9000) + 5000) { RT.users.delete(row.uid); continue; }
-      rtApplyUser(row.uid, row.data);
-    }
-  } catch (e) {
-    RT._sb.fails++;
-    if (RT._sb.fails > 4 && gen === RT.gen) {
-      console.warn("[rt] Supabase 폴링 실패 → 데모 모드로 폴백합니다.", e);
-      if (RT._sbTimer) { clearInterval(RT._sbTimer); RT._sbTimer = null; }
-      rtSetMode("fallback", gen);
-    }
-  }
-}
-
 function rtCount() { return RT.users.size + 1; }
+
+/* ---------- 채팅 수신 (child_added) ---------- */
+function fbChatAdded(snap) {
+  var key = snap.key;
+  var d = snap.val() || {};
+  var uid = String(d.uid || "");
+  var name = String(d.name == null ? "손님" : d.name).replace(/[\r\n<>]/g, " ").trim().slice(0, 10) || "손님";
+  var text = String(d.text == null ? "" : d.text).replace(/\s+/g, " ").trim().slice(0, CHAT_MAXLEN);
+  if (!text) return;
+  var mine = uid === myUid;
+  var ts = (typeof d.ts === "number" && isFinite(d.ts) && d.ts > 0) ? d.ts : Date.now();
+  if (typeof chatAdd3 === "function") chatAdd3(name, text, mine, !mine, { key: key, uid: uid, ts: ts });
+  if (!mine) {
+    var e = RT.users.get(uid);
+    if (e) { e.wish = text; e.wishAt = T; e.wishDur = 4.2; e.wishId = (e.wishId || 0) + 1; }
+  }
+}
+
+/* ---------- 디버그/검증 핸들 ---------- */
+function fbDebugInfo() {
+  var u = RT._user || null;
+  return {
+    mode: RT.mode,
+    online: !!RT._online,
+    sdkLoaded: !!(window.firebase && window.firebase.initializeApp),
+    uid: u ? u.uid : "",
+    email: u ? (u.email || "") : "",
+    anonymous: u ? !!u.isAnonymous : false,
+    users: RT.users.size,
+    count: (typeof rtCount === "function" ? rtCount() : 0),
+    banned: (typeof chat3IsBanned === "function" ? chat3IsBanned() : false),
+    notice: (typeof CHAT3 !== "undefined" ? CHAT3.notice : ""),
+    chatItems: (typeof CHAT !== "undefined" ? CHAT.items.length : 0),
+    adminParam: (typeof ADMIN !== "undefined" ? !!ADMIN.param : false),
+    adminOn: (typeof ADMIN !== "undefined" ? !!ADMIN.on : false),
+    errored: !!RT._errored
+  };
+}
+
 
 function $(id) { return document.getElementById(id); }
 let L = TXT.ko;
@@ -4198,14 +4328,11 @@ function showHint(ms) {
 
 
 function onRtMode(mode) {
-  if (mode === "firebase" || mode === "supabase") {
-    npcs = [];
-    npcRoom = "";
-  } else if (mode === "demo" || mode === "fallback") {
-    if (!npcs.length || npcRoom !== ST.room) { npcs = createNpcs(ST.room, 58); npcRoom = ST.room; }
-    if (ST.entered && ST.gatherStarted && !ST.ringStarted) assignGatherSlots(allEntities());
-  }
+  // 실시간 연결(firebase) 중에도 NPC 인파는 시각적으로 유지 — 배지는 실제 접속자 수를 표시
+  if (!npcs.length || npcRoom !== ST.room) { npcs = createNpcs(ST.room, 58); npcRoom = ST.room; }
+  if (ST.entered && ST.gatherStarted && !ST.ringStarted) assignGatherSlots(allEntities());
   updatePresenceText();
+  if (typeof chat3OnRtMode === "function") chat3OnRtMode(mode);
 }
 
 function updatePresenceText() {
@@ -4254,18 +4381,15 @@ function applyGameLang() {
   $("gbTitle").textContent = L.gatherTitle; $("gbSub").textContent = L.gatherSub;
   $("bigCountCap").textContent = L.bigCap;
   $("greetSmall").textContent = L.greetSmall; $("greetMain").textContent = L.greetMain;
-  $("wishInput").placeholder = L.wishPh;
+  $("wishInput").placeholder = (typeof chat3Placeholder === "function") ? chat3Placeholder() : L.wishPh;
   updateBellPreviewUI();
   updatePresenceText();
 }
 
 /* ---------- 페이즈 UI ---------- */
 function lockWishUI(locked) {
-  // 23:59 집결·00:00 타종 중에도 소원(채팅) 입력·표시 항상 허용
-  const inp = $("wishInput"), send = $("wishSend");
-  inp.disabled = false; send.disabled = false;
-  $("wishBox").classList.remove("locked");
-  inp.placeholder = L.wishPh;
+  // 23:59 집결·00:00 타종 중에도 소원(채팅) 입력·표시 항상 허용 (밴된 사용자는 chat3SyncInput3가 비활성화)
+  if (typeof chat3SyncInput3 === "function") chat3SyncInput3();
 }
 
 function onPhaseUI(prev, p) {
@@ -4382,9 +4506,11 @@ function submitWish() {
   const inp = $("wishInput");
   const txt = (inp.value || "").replace(/\s+/g, " ").trim().slice(0, 25);
   if (!txt) { showToast(L.toastEmpty); inp.focus(); return; }
+  if (typeof chat3Blocked === "function" && chat3Blocked()) return;
+  if (typeof chat3TrySend === "function" && !chat3TrySend(txt)) return;
   say(player, txt);
   inp.value = "";
-  rtPushNow();
+  if (typeof rtPushNow === "function") rtPushNow();
   $("hint").classList.remove("on");
   inp.blur();
 }
@@ -5860,9 +5986,106 @@ function buildBillboard(parent, o, cw, ch) {
 /* =====================================================================
    💬 접히는 채팅 드로어 — 최근 대화 로그(최대 80개) · 안 읽은 뱃지 · 00:00 자동 닫힘
    - 기본 상태는 접힘(숨김). 하단 독의 💬 채팅 버튼으로 열고 닫는다.
-   - say()가 불릴 때마다 채팅 로그에 쌓이고, 머리 위 말풍선은 내 것 + 최근 3개만 짧게.
+   - 로컬 데모 모드: say()가 불릴 때마다 로그에 쌓인다 (NPC 소원 포함).
+   - Firebase 실시간 모드: /chat(최근 40건) 구독으로 들어온 실제 사용자 메시지만 쌓인다.
+   - 도배 방지 2초 쿨다운 · 욕설/URL 기본 필터 · 밴 시 입력 비활성화 + 안내
    ===================================================================== */
 const CHAT = { open: false, unread: 0, max: 80, items: [], seq: 0 };
+const CHAT3_BANNED_MSG = "운영 정책으로 채팅이 제한되었습니다.";
+const CHAT3 = { lastSend: 0, banned: false, reason: "", notice: "" };
+/* 기본 욕설/비속어 · URL 필터 (가벼운 우회까지 공백 제거 후 검사) */
+const CHAT3_BAD_WORDS = [
+  "시발", "씨발", "시빨", "씨빨", "ㅅㅂ", "ㅆㅂ", "ㅅㅄ", "개새끼", "개색기", "개쉐이", "병신", "ㅂㅅ", "븅신",
+  "좆", "존나", "지랄", "엿먹", "꺼져", "미친놈", "미친년", "창녀", "야동", "섹스", "자위", "포르노",
+  "fuck", "shit", "bitch", "asshole", "bastard", "dick", "pussy", "nigger", "retard", " porn", "pornhub"
+];
+const CHAT3_URL_RE = /(https?:\/\/|www\.|[a-z0-9-]+\.(com|net|org|kr|ly|gg|io|me|tv|co)\b|t\.me\/|discord\.gg|bit\.ly|tinyurl)/i;
+
+function chat3IsBanned() { return !!CHAT3.banned; }
+function chat3Blocked() { return !!CHAT3.banned; }
+function chat3Placeholder() {
+  if (CHAT3.banned) return CHAT3_BANNED_MSG;
+  return (typeof L !== "undefined" && L && L.wishPh) ? L.wishPh : "소원을 한 줄로 남겨 보세요";
+}
+/* 밴/해제 · 언어 변경 시 입력창 상태 동기화 */
+function chat3SyncInput3() {
+  const inp = $("wishInput"), send = $("wishSend"), box = $("wishBox");
+  if (!inp || !send) return;
+  const b = CHAT3.banned;
+  inp.disabled = b; send.disabled = b;
+  inp.placeholder = chat3Placeholder();
+  if (box) box.classList.toggle("banned", b);
+  const msg = $("chatBannedMsg");
+  if (msg) msg.hidden = !b;
+}
+function chat3ApplyBannedUI() { chat3SyncInput3(); }
+function chat3SetBanned(banned, reason) {
+  const prev = CHAT3.banned;
+  CHAT3.banned = !!banned;
+  CHAT3.reason = String(reason || "");
+  if (CHAT3.banned) { const inp = $("wishInput"); if (inp) inp.value = ""; }
+  chat3SyncInput3();
+  if (CHAT3.banned && !prev && typeof showToast === "function") showToast(CHAT3_BANNED_MSG);
+}
+/* 상단 한 줄 공지 (/notices/current → 문자열 또는 { text }) */
+function chat3ShowNotice(v) {
+  const el = $("topNotice");
+  let text = "";
+  if (v && typeof v === "object") text = v.text || "";
+  else if (typeof v === "string") text = v;
+  text = String(text || "").replace(/[\r\n<>]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+  CHAT3.notice = text;
+  if (el) {
+    el.textContent = text ? "📢 " + text : "";
+    el.classList.toggle("on", !!text);
+  }
+  if (typeof ADMIN !== "undefined" && ADMIN && ADMIN.noticeInput && document.activeElement !== ADMIN.noticeInput) {
+    ADMIN.noticeInput.value = text;
+  }
+}
+/* 욕설/URL 기본 필터 */
+function chat3Filter(text) {
+  const t = String(text || "").toLowerCase();
+  if (CHAT3_URL_RE.test(t)) { if (typeof showToast === "function") showToast("링크(URL)는 보낼 수 없어요"); return false; }
+  const compact = t.replace(/[\s._-]+/g, "");
+  for (let i = 0; i < CHAT3_BAD_WORDS.length; i++) {
+    const w = CHAT3_BAD_WORDS[i];
+    if (t.indexOf(w) >= 0 || compact.indexOf(w.replace(/\s+/g, "")) >= 0) {
+      if (typeof showToast === "function") showToast("사용할 수 없는 표현이 있어요");
+      return false;
+    }
+  }
+  return true;
+}
+/* 전송 직전 처리 — 밴/연결중/필터/2초 쿨다운 → Firebase면 /chat push */
+function chat3TrySend(text) {
+  if (CHAT3.banned) { if (typeof showToast === "function") showToast(CHAT3_BANNED_MSG); return false; }
+  if (typeof RT !== "undefined" && RT.mode === "connecting") {
+    if (typeof showToast === "function") showToast("실시간 연결 중이에요 — 잠시 후 다시 보내 주세요");
+    return false;
+  }
+  if (!chat3Filter(text)) return false;
+  const now = performance.now();
+  if (now - CHAT3.lastSend < CHAT_COOLDOWN_MS) {
+    if (typeof showToast === "function") showToast("연속 전송은 잠시 후 다시 해 주세요");
+    return false;
+  }
+  CHAT3.lastSend = now;
+  if (typeof RT !== "undefined" && RT.mode === "firebase" && RT._db && window.firebase) {
+    try {
+      RT._db.ref("chat").push({
+        uid: myUid,
+        name: String((typeof player !== "undefined" && player && player.name) ? player.name : "손님").slice(0, 10),
+        text: String(text).slice(0, CHAT_MAXLEN),
+        ts: firebase.database.ServerValue.TIMESTAMP
+      }).catch(function (err) {
+        if (typeof showToast === "function") showToast("메시지를 보내지 못했어요");
+        console.warn("[chat] 전송 실패", err && (err.code || err.message));
+      });
+    } catch (e) { console.warn("[chat] push error", e); }
+  }
+  return true;
+}
 
 function chatClock3(ts) {
   const d = new Date(ts + 9 * 3600 * 1000);
@@ -5886,20 +6109,40 @@ function chatScrollBottom3(force) {
   if (!force && box.scrollHeight - box.scrollTop - box.clientHeight > 36) return;
   box.scrollTop = box.scrollHeight;
 }
-/* say() → 채팅 로그 (전체 히스토리) */
+/* say() → 채팅 로그 — 실시간 모드에서는 실제 /chat 메시지만 쓰므로 로컬 말풍선은 로그에 넣지 않는다 */
 function chatOnSay3(e, text) {
   if (!ST.entered) return;
+  if (typeof RT !== "undefined" && RT.mode === "firebase") return;
   const mine = !!(e && e.isPlayer && !e.remote);
   chatAdd3(chatName3(e), text, mine, !!(e && e.remote));
 }
-function chatAdd3(name, text, mine, remote) {
-  const box = $("chatLog"); if (!box) return;
+function chat3DecorateRowSafe3(item) {
+  if (typeof chat3DecorateRow3 === "function") chat3DecorateRow3(item);
+}
+function chatAdd3(name, text, mine, remote, opts) {
+  const box = $("chatLog"); if (!box) return null;
+  opts = opts || {};
+  if (opts.key) {
+    for (let i = 0; i < CHAT.items.length; i++) {
+      if (CHAT.items[i].key === opts.key) return CHAT.items[i];   // 같은 DB 키 중복 방지
+    }
+  }
   // 새 줄이 붙기 전에 맨 아래를 보고 있었는지 기억 — 보고 있었다면 끝을 따라가고, 위로 올려 읽는 중이면 방해하지 않는다
   const stick = CHAT.open && (box.scrollHeight - box.scrollTop - box.clientHeight <= 24);
-  const item = { id: ++CHAT.seq, name: String(name || "손님").slice(0, 12), text: String(text || "").slice(0, 25), mine: !!mine, remote: !!remote, ts: vnow() };
+  const ts = (typeof opts.ts === "number" && isFinite(opts.ts) && opts.ts > 0) ? opts.ts : vnow();
+  const item = {
+    id: ++CHAT.seq,
+    key: opts.key || "",
+    uid: opts.uid || "",
+    name: String(name || "손님").slice(0, 12),
+    text: String(text || "").slice(0, CHAT_MAXLEN),
+    mine: !!mine, remote: !!remote, ts: ts, el: null
+  };
   CHAT.items.push(item);
   const row = document.createElement("div");
   row.className = "ch-item" + (item.mine ? " me" : (item.remote ? " remote" : ""));
+  if (item.key) row.dataset.key = item.key;
+  if (item.uid) row.dataset.uid = item.uid;
   const top = document.createElement("div"); top.className = "ch-top";
   const nm = document.createElement("span"); nm.className = "ch-name"; nm.textContent = item.mine ? item.name + " · 나" : item.name;
   const tm = document.createElement("span"); tm.className = "ch-time"; tm.textContent = chatClock3(item.ts);
@@ -5907,17 +6150,60 @@ function chatAdd3(name, text, mine, remote) {
   const tx = document.createElement("span"); tx.className = "ch-text"; tx.textContent = item.text;
   row.appendChild(top); row.appendChild(tx);
   box.appendChild(row);
-  while (CHAT.items.length > CHAT.max) { CHAT.items.shift(); if (box.firstChild) box.removeChild(box.firstChild); }
+  item.el = row;
+  chat3DecorateRowSafe3(item);
+  while (CHAT.items.length > CHAT.max) {
+    const old = CHAT.items.shift();
+    if (old && old.el && old.el.parentNode) old.el.parentNode.removeChild(old.el);
+    else if (box.firstChild) box.removeChild(box.firstChild);
+  }
   chatUpdateCount3();
   if (!CHAT.open) {
     if (!mine) { CHAT.unread++; chatUpdateBadge3(); }
   } else if (stick || mine) {
     chatScrollBottom3(true);
   }
+  return item;
 }
+/* 관리자 삭제 등으로 DB에서 사라진 메시지 제거 */
+function chatRemoveByKey3(key) {
+  if (!key) return;
+  for (let i = 0; i < CHAT.items.length; i++) {
+    const it = CHAT.items[i];
+    if (it.key === key) {
+      if (it.el && it.el.parentNode) it.el.parentNode.removeChild(it.el);
+      CHAT.items.splice(i, 1);
+      if (!it.mine && !CHAT.open && CHAT.unread > 0) { CHAT.unread--; chatUpdateBadge3(); }
+      chatUpdateCount3();
+      return;
+    }
+  }
+}
+function chatUpdateByKey3(key, text) {
+  if (!key) return;
+  const t = String(text == null ? "" : text).slice(0, CHAT_MAXLEN);
+  for (let i = 0; i < CHAT.items.length; i++) {
+    const it = CHAT.items[i];
+    if (it.key === key) {
+      it.text = t;
+      if (it.el) { const tx = it.el.querySelector(".ch-text"); if (tx) tx.textContent = t; }
+      return;
+    }
+  }
+}
+function chat3Clear3() {
+  const box = $("chatLog");
+  if (box) box.innerHTML = "";
+  CHAT.items = [];
+  CHAT.unread = 0;
+  chatUpdateBadge3();
+  chatUpdateCount3();
+}
+function chat3OnRtMode(mode) { /* 모드 전환 훅 (필요 시 확장) */ }
+
 function openChat3(focus) {
   if (!ST.entered) return;
-  if (CHAT.open) { if (focus && !isTouchDevice) { const i0 = $("wishInput"); if (i0) i0.focus(); } return; }
+  if (CHAT.open) { if (focus && !isTouchDevice) { const i0 = $("wishInput"); if (i0 && !i0.disabled) i0.focus(); } return; }
   CHAT.open = true; CHAT.unread = 0; chatUpdateBadge3();
   const p = $("chatPanel"), b = $("chatBtn");
   if (p) { p.classList.add("on"); p.setAttribute("aria-hidden", "false"); }
@@ -5928,7 +6214,7 @@ function openChat3(focus) {
   requestAnimationFrame(function () { chatScrollBottom3(true); });
   if (focus && !isTouchDevice) {
     const inp = $("wishInput");
-    if (inp) { try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); } }
+    if (inp && !inp.disabled) { try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); } }
   }
 }
 function closeChat3() {
@@ -5948,6 +6234,243 @@ function initChat3() {
   const p = $("chatPanel");
   if (p) p.addEventListener("pointerdown", function (ev) { ev.stopPropagation(); });
   chatUpdateBadge3(); chatUpdateCount3();
+  chat3SyncInput3();
+}
+
+
+/* =====================================================================
+   🛡 KuriLab 관리자 (?admin=1) — URL 파라미터가 있을 때만 DOM을 만든다(일반 방문자 0개)
+   - Google 팝업 로그인 → 이메일이 kurilab.ads@gmail.com 일 때만 도구 활성화
+   - 채팅 메시지별 [삭제](/chat/{key}) · [밴](/banned/{uid} = { reason, at })
+   - [밴 목록 / 해제] 토글 · [상단 한 줄 공지](/notices/current) 작성
+   ===================================================================== */
+const ADMIN = {
+  param: false, on: false, email: "",
+  bar: null, panel: null, badge: null, loginBtn: null, logoutBtn: null, toolsBtn: null,
+  banToggleBtn: null, banList: null, banOpen: false,
+  noticeInput: null,
+  bans: {}, banSubRef: null, banSubFn: null
+};
+
+function adminInit3() {
+  ADMIN.param = false;
+  try { ADMIN.param = (new URLSearchParams(location.search).get("admin") === "1"); } catch (e) {}
+  if (!ADMIN.param) return;                  // 일반 방문자: 관리자 UI 절대 생성 금지
+  if (ADMIN.bar) return;
+  const host = document.querySelector(".top-right") || $("ui");
+  if (!host) return;
+
+  const bar = document.createElement("div");
+  bar.id = "adminBar";
+  bar.className = "fb-admin-bar";
+  bar.innerHTML = '<span class="fb-admin-badge" id="adminBadge" title="KuriLab 관리자">🛡 KuriLab 관리자</span>'
+    + '<button type="button" class="fb-admin-btn primary" id="adminLogin">Google 관리자 로그인</button>'
+    + '<button type="button" class="fb-admin-btn" id="adminLogout" style="display:none">로그아웃</button>'
+    + '<button type="button" class="fb-admin-btn" id="adminToolsBtn" style="display:none">관리 도구</button>';
+  host.insertBefore(bar, host.firstChild);
+  ADMIN.bar = bar;
+  ADMIN.badge = $("adminBadge");
+  ADMIN.loginBtn = $("adminLogin");
+  ADMIN.logoutBtn = $("adminLogout");
+  ADMIN.toolsBtn = $("adminToolsBtn");
+
+  const panel = document.createElement("section");
+  panel.id = "adminPanel";
+  panel.className = "fb-admin-panel";
+  panel.setAttribute("aria-label", "KuriLab 관리자 도구");
+  panel.innerHTML =
+    '<h4><span>KuriLab 관리자 도구</span><button type="button" class="fb-admin-btn" id="adminPanelClose" aria-label="닫기">✕</button></h4>' +
+    '<div class="adm-sec">' +
+      '<div class="adm-t">상단 한 줄 공지</div>' +
+      '<input type="text" id="adminNoticeInput" maxlength="60" autocomplete="off" spellcheck="false" placeholder="공지 문구 (한 줄, 비우면 삭제)">' +
+      '<div class="adm-row"><button type="button" class="fb-admin-btn primary" id="adminNoticeSet">공지 게시</button>' +
+      '<button type="button" class="fb-admin-btn" id="adminNoticeClear">공지 지우기</button></div>' +
+    '</div>' +
+    '<div class="adm-sec">' +
+      '<button type="button" class="fb-admin-btn" id="adminBanToggle">밴 목록 / 해제</button>' +
+      '<div id="adminBanList" style="display:none"></div>' +
+    '</div>' +
+    '<div class="adm-note">채팅 메시지 오른쪽의 <b>삭제</b> · <b>밴</b> 버튼으로 바로 처리할 수 있어요.</div>';
+  $("ui").appendChild(panel);
+  ADMIN.panel = panel;
+  ADMIN.noticeInput = $("adminNoticeInput");
+  ADMIN.banToggleBtn = $("adminBanToggle");
+  ADMIN.banList = $("adminBanList");
+
+  ADMIN.loginBtn.addEventListener("click", adminLoginClick);
+  ADMIN.logoutBtn.addEventListener("click", adminLogoutClick);
+  ADMIN.toolsBtn.addEventListener("click", function () { adminTogglePanel(); });
+  $("adminPanelClose").addEventListener("click", function () { panel.classList.remove("on"); });
+  $("adminNoticeSet").addEventListener("click", adminNoticeSet);
+  $("adminNoticeClear").addEventListener("click", adminNoticeClear);
+  ADMIN.banToggleBtn.addEventListener("click", function () {
+    ADMIN.banOpen = !ADMIN.banOpen;
+    if (ADMIN.banList) ADMIN.banList.style.display = ADMIN.banOpen ? "block" : "none";
+    if (ADMIN.banOpen) adminRenderBans();
+  });
+  panel.addEventListener("pointerdown", function (ev) { ev.stopPropagation(); });
+}
+
+function adminTogglePanel() {
+  if (!ADMIN.panel) return;
+  if (!ADMIN.on) { if (typeof showToast === "function") showToast("Google 관리자 로그인 후 사용할 수 있어요"); return; }
+  ADMIN.panel.classList.toggle("on");
+}
+
+function adminLoginClick() {
+  if (typeof RT === "undefined" || !RT._auth || !window.firebase) {
+    if (typeof showToast === "function") showToast("Firebase를 아직 불러오지 못했어요");
+    return;
+  }
+  try {
+    // 익명 접속 노드를 먼저 지운다 (Google 로그인으로 uid 가 바뀌면 이전 노드를 지울 권한이 없다)
+    if (typeof rtRemoveSelf === "function") rtRemoveSelf();
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    RT._auth.signInWithPopup(provider).catch(function (err) {
+      const code = (err && err.code) || "";
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+        if (typeof showToast === "function") showToast("로그인 창이 닫혔어요");
+      } else if (typeof showToast === "function") {
+        showToast("Google 로그인에 실패했어요");
+      }
+      // 로그인을 취소해 아직 익명 상태면 내 접속 정보를 다시 올린다
+      if (typeof RT !== "undefined" && RT.mode === "firebase" && typeof fbWritePresence === "function") fbWritePresence(true);
+    });
+  } catch (e) {
+    if (typeof showToast === "function") showToast("Google 로그인을 시작하지 못했어요");
+  }
+}
+function adminLogoutClick() {
+  if (typeof RT === "undefined" || !RT._auth) return;
+  RT._auth.signOut().catch(function () {});
+}
+
+/* 인증 결과 반영 — 관리자 이메일일 때만 도구 활성화 */
+function adminSetAuthed(on, email) {
+  ADMIN.on = !!on && ADMIN.param;
+  ADMIN.email = String(email || "");
+  if (!ADMIN.param) return;
+  if (ADMIN.loginBtn) ADMIN.loginBtn.style.display = ADMIN.on ? "none" : "";
+  if (ADMIN.logoutBtn) ADMIN.logoutBtn.style.display = ADMIN.on ? "" : "none";
+  if (ADMIN.toolsBtn) ADMIN.toolsBtn.style.display = ADMIN.on ? "" : "none";
+  if (ADMIN.panel && !ADMIN.on) ADMIN.panel.classList.remove("on");
+  if (typeof chat3RefreshAdminOps === "function") chat3RefreshAdminOps(ADMIN.on);
+  if (ADMIN.on) adminSubscribeBans();
+  else { adminUnsubscribeBans(); if (ADMIN.banList) ADMIN.banList.innerHTML = ""; }
+}
+
+/* ---------- 밴 목록 ---------- */
+function adminSubscribeBans() {
+  if (typeof RT === "undefined" || !RT._db || ADMIN.banSubRef) return;
+  const ref = RT._db.ref("banned");
+  const fn = ref.on("value", function (snap) {
+    ADMIN.bans = snap.val() || {};
+    adminRenderBans();
+  }, function () {});
+  ADMIN.banSubRef = ref; ADMIN.banSubFn = fn;
+}
+function adminUnsubscribeBans() {
+  if (ADMIN.banSubRef && ADMIN.banSubFn) { try { ADMIN.banSubRef.off("value", ADMIN.banSubFn); } catch (e) {} }
+  ADMIN.banSubRef = null; ADMIN.banSubFn = null; ADMIN.bans = {};
+}
+function adminRenderBans() {
+  if (!ADMIN.banList) return;
+  ADMIN.banList.innerHTML = "";
+  const keys = Object.keys(ADMIN.bans || {});
+  if (!keys.length) {
+    const d = document.createElement("div"); d.className = "fb-ban-empty"; d.textContent = "밴된 사용자가 없어요";
+    ADMIN.banList.appendChild(d); return;
+  }
+  keys.forEach(function (uid) {
+    const v = ADMIN.bans[uid] || {};
+    const row = document.createElement("div"); row.className = "fb-ban-row";
+    const u = document.createElement("span"); u.className = "fb-ban-uid"; u.textContent = uid.slice(0, 10) + "…"; u.title = uid;
+    const r = document.createElement("span"); r.className = "fb-ban-reason"; r.textContent = String(v.reason || "운영 정책 위반");
+    const b = document.createElement("button"); b.type = "button"; b.className = "fb-admin-btn"; b.textContent = "해제";
+    b.addEventListener("click", function (ev) { ev.stopPropagation(); adminUnban(uid); });
+    row.appendChild(u); row.appendChild(r); row.appendChild(b);
+    ADMIN.banList.appendChild(row);
+  });
+}
+function adminUnban(uid) {
+  if (!ADMIN.on || typeof RT === "undefined" || !RT._db) return;
+  RT._db.ref("banned/" + uid).remove().then(function () {
+    if (typeof showToast === "function") showToast("밴을 해제했어요");
+  }).catch(function () {
+    if (typeof showToast === "function") showToast("해제하지 못했어요");
+  });
+}
+function adminBanUser(uid) {
+  if (!ADMIN.on || typeof RT === "undefined" || !RT._db || !uid) return;
+  try {
+    RT._db.ref("banned/" + uid).set({ reason: "운영 정책 위반", at: firebase.database.ServerValue.TIMESTAMP })
+      .then(function () { if (typeof showToast === "function") showToast("밴 처리했어요"); })
+      .catch(function () { if (typeof showToast === "function") showToast("밴하지 못했어요"); });
+  } catch (e) {}
+}
+function adminDeleteChat(key) {
+  if (!ADMIN.on || typeof RT === "undefined" || !RT._db || !key) return;
+  RT._db.ref("chat/" + key).remove()
+    .then(function () { if (typeof showToast === "function") showToast("메시지를 삭제했어요"); })
+    .catch(function () { if (typeof showToast === "function") showToast("삭제하지 못했어요"); });
+}
+
+/* ---------- 상단 한 줄 공지 ---------- */
+function adminNoticeSet() {
+  if (!ADMIN.on || typeof RT === "undefined" || !RT._db) return;
+  const inp = ADMIN.noticeInput;
+  const t = (inp ? inp.value : "").replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+  if (!t) { adminNoticeClear(); return; }
+  try {
+    RT._db.ref("notices/current").set({ text: t, at: firebase.database.ServerValue.TIMESTAMP, by: FB_ADMIN_EMAIL })
+      .then(function () { if (typeof showToast === "function") showToast("공지를 게시했어요"); })
+      .catch(function () { if (typeof showToast === "function") showToast("공지를 게시하지 못했어요"); });
+  } catch (e) {}
+}
+function adminNoticeClear() {
+  if (!ADMIN.on || typeof RT === "undefined" || !RT._db) return;
+  if (ADMIN.noticeInput) ADMIN.noticeInput.value = "";
+  RT._db.ref("notices/current").remove()
+    .then(function () { if (typeof showToast === "function") showToast("공지를 지웠어요"); })
+    .catch(function () {});
+}
+
+/* ---------- 채팅 메시지 옆 [삭제] [밴] 버튼 ---------- */
+function chat3DecorateRow3(item) {
+  if (!ADMIN.param || !ADMIN.on) return;
+  if (!item || !item.el || item.el.querySelector(".ch-ops")) return;
+  if (!item.key) return;
+  const ops = document.createElement("span");
+  ops.className = "ch-ops";
+  const del = document.createElement("button");
+  del.type = "button"; del.className = "ch-op ch-del"; del.textContent = "삭제";
+  del.title = "이 메시지 삭제 (/chat/" + item.key + ")";
+  del.addEventListener("click", function (ev) { ev.stopPropagation(); adminDeleteChat(item.key); });
+  const ban = document.createElement("button");
+  ban.type = "button"; ban.className = "ch-op ch-ban"; ban.textContent = "밴";
+  ban.title = "이 사용자 채팅 제한 (/banned/" + item.uid + ")";
+  ban.addEventListener("click", function (ev) { ev.stopPropagation(); adminBanUser(item.uid); });
+  ops.appendChild(del); ops.appendChild(ban);
+  item.el.appendChild(ops);
+}
+function chat3RefreshAdminOps(on) {
+  if (typeof CHAT === "undefined" || !CHAT.items) return;
+  for (let i = 0; i < CHAT.items.length; i++) {
+    const item = CHAT.items[i];
+    if (!item || !item.el) continue;
+    const existing = item.el.querySelector(".ch-ops");
+    if (on) { if (!existing) chat3DecorateRow3(item); }
+    else if (existing) existing.remove();
+  }
+}
+
+/* 검증용: ?admin=1 일 때만 관리자 UI를 로그인된 것처럼 미리 볼 수 있다 (실제 DB 쓰기는 여전히 Google 로그인 필요) */
+function adminPreview3(v) {
+  if (!ADMIN.param) return false;
+  adminSetAuthed(!!v, v ? FB_ADMIN_EMAIL : "");
+  if (ADMIN.panel) ADMIN.panel.classList.toggle("on", !!v);
+  return ADMIN.on;
 }
 
 
