@@ -357,6 +357,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 #zoomCtl button:hover{background:rgba(36,30,18,.9);border-color:rgba(245,200,115,.75)}
 #zoomCtl button:active{transform:scale(.94)}
 @media (max-width:560px){#zoomCtl{right:12px;bottom:calc(130px + var(--safe-b));gap:7px}#zoomCtl button{width:38px;height:38px;font-size:20px}}
+/* ===== 집결·타종 시네마틱 중에는 모바일 조이스틱을 숨김('내 시점' 누르면 즉시 다시 표시) ===== */
+#joystick.cine-off{display:none}
 
 </style>
 </head>
@@ -2158,23 +2160,35 @@ function camTpsView() {
     lookLift: TPS.lift, fov: tpsFov3(), k: 11.0
   };
 }
+/* 집결(gather)·타종(ring) 시네마틱 구도 — 2026-12-29 재튜닝
+   · 카메라가 시선 중심보다 살짝 위(pitch > 0, 약 5.5~6.5°)에서 인파 머리·어깨와 보신각 2층 종·현판을 부감으로 내려다봄
+   · 거리: 데스크톱 27.4~28.2m(fov 58) · 좁은 세로(모바일) 27.6~28.2m(fov 74) — 세로 화면은 보신각 지붕이 화면 가로를 꽉 채움
+   · 좁은 세로는 applyPortraitFrame 배율(1.42)을 쓰지 않고 이 값 그대로 사용 (전광판은 BB_LAYOUT.narrow 로 따로 배치) */
+const CINE = {
+  wide:   { fov: 62, gather: { ty: 6.98, yaw: 0.10, pitch: 0.079, dist: 32.0 }, ring: { ty: 6.94, yaw: 0.10, pitch: 0.082, dist: 31.7 }, done: { ty: 6.98, yaw: 0.09, pitch: 0.080, dist: 32.0 } },
+  narrow: { fov: 74, gather: { ty: 7.64, yaw: 0.08, pitch: 0.079, dist: 30.0 }, ring: { ty: 7.62, yaw: 0.08, pitch: 0.082, dist: 29.7 }, done: { ty: 7.64, yaw: 0.06, pitch: 0.080, dist: 30.0 } }
+};
+function camCine3(stage, T2) {
+  const o = VIEW.narrow ? CINE.narrow : CINE.wide;
+  const S = o[stage];
+  const w = {
+    kind: "cine", tx: 0, ty: S.ty, tz: -10.5,
+    yaw: S.yaw + (stage === "gather" ? Math.sin(T2 * 0.1) * 0.02 : 0),
+    pitch: S.pitch, dist: S.dist, lookLift: 0, fov: o.fov, k: 2.6
+  };
+  if (!VIEW.narrow && VIEW.portrait) w.dist *= 1.08;   // 태블릿 세로(0.75≤aspect<1)만 살짝 뒤로
+  return w;
+}
 function camDesired(T2) {
-  const kr = ST.room !== "jp";
   if (!ST.entered) {
-    const w = { kind: "attract", tx: 0, ty: kr ? 8.6 : 3.4, tz: kr ? -10.5 : -7.5, yaw: Math.sin(T2 * 0.07) * 0.1, pitch: kr ? -0.186 : -0.08, dist: kr ? 33.0 : 25.0, lookLift: 0, fov: viewFov3(), k: 5.0 };
+    const w = { kind: "attract", tx: 0, ty: 8.6, tz: -10.5, yaw: Math.sin(T2 * 0.07) * 0.1, pitch: -0.186, dist: 33.0, lookLift: 0, fov: viewFov3(), k: 5.0 };
     return applyPortraitFrame(w);
   }
   if (ST.phase === "gather" || ST.phase === "ring") {
     if (CAM.override !== "tps") {
-      let w;
-      if (ST.phase === "gather" && !ST.ringStarted) {
-        w = { kind: "cine", tx: 0, ty: kr ? 8.4 : 3.3, tz: kr ? -10.5 : -7.5, yaw: 0.14 + Math.sin(T2 * 0.1) * 0.03, pitch: kr ? -0.15 : -0.06, dist: kr ? 35.5 : 26.5, lookLift: 0, fov: viewFov3(), k: 2.8 };
-      } else if (ST.phase === "ring" && !ST.ringDone) {
-        w = { kind: "cine", tx: 0, ty: kr ? 8.2 : 3.1, tz: kr ? -10.5 : -7.5, yaw: kr ? 0.14 : 0.15, pitch: kr ? -0.27 : -0.05, dist: kr ? 36.5 : 17.5, lookLift: 0, fov: viewFov3(), k: 2.8 };
-      } else {
-        w = { kind: "cine", tx: 0, ty: kr ? 8.4 : 3.2, tz: kr ? -10.5 : -7.5, yaw: 0.08, pitch: kr ? -0.25 : -0.06, dist: kr ? 37.0 : 20.0, lookLift: 0, fov: viewFov3(), k: 2.8 };
-      }
-      return applyPortraitFrame(w);
+      if (ST.phase === "gather" && !ST.ringStarted) return camCine3("gather", T2);
+      if (ST.phase === "ring" && !ST.ringDone) return camCine3("ring", T2);
+      return camCine3("done", T2);
     }
   }
   // 자유 산책 · 타종 종료(after) · 집결/타종 중 '내 시점' 선택 → GTA식 3인칭 추적
@@ -2334,6 +2348,12 @@ function makeSheepTex() {
   x.fillStyle = "#ffe0a0"; x.fillText("붉은 양의 해 · 새해 복 많이 받으세요", 320, 438);
   return c;
 }
+/* 2027 丁未年 붉은 양 스프라이트 배치 — 시네마틱 구도(데스크톱 fov 58 / 좁은 세로 fov 74)에 맞춘 크기·위치
+   데스크톱: 좌·우 전광판 사이 하늘(지붕 꼭대기 바로 위)을 가로지르는 18×12.94m · 좁은 세로: 16×11.5m */
+const SHEEP = {
+  wide:   { x: 0, y: 31.6, z: -44.0, w: 18.0, h: 12.94 },
+  narrow: { x: 0, y: 27.4, z: -28.0, w: 17.0, h: 12.22 }
+};
 function initFx3() {
   FX.glowTex = new THREE.CanvasTexture(makeGlowTex());
   FX.ringGeo = new THREE.RingGeometry(0.86, 1.0, 40);
@@ -2342,7 +2362,7 @@ function initFx3() {
   const sheepTex = new THREE.CanvasTexture(makeSheepTex()); sheepTex.encoding = THREE.sRGBEncoding;
   const sheepMat = new THREE.SpriteMaterial({ map: sheepTex, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, depthTest: false, toneMapped: false });
   const sheep = new THREE.Sprite(sheepMat);
-  sheep.position.set(8.8, 22.3, -13.5); sheep.scale.set(6.6, 4.74, 1); sheep.visible = false; sheep.renderOrder = 4;
+  sheep.position.set(SHEEP.wide.x, SHEEP.wide.y, SHEEP.wide.z); sheep.scale.set(SHEEP.wide.w, SHEEP.wide.h, 1); sheep.visible = false; sheep.renderOrder = 4;
   if (KRV.group) KRV.group.add(sheep);
   FX.sheep = sheep; FX.sheepA = 0;
 }
@@ -2433,17 +2453,19 @@ function updateFx3(dt, T2) {
     }
     KRV.monkInst.instanceMatrix.needsUpdate = true;
   }
-  // 2027 丁未年 붉은 양의 해 — 타종(ring) 동안 지붕 위 밤하늘에 서서히 떠오르며 빛남
+  // 2027 丁未年 붉은 양의 해 — 타종(ring) 동안 보신각 지붕 너머 밤하늘에 크게 떠올라 빛남
+  // (데스크톱 18×12.94m · 좁은 세로 16×11.5m — 두 전광판 사이 하늘을 채우는 거대한 홀로그램)
   if (FX.sheep) {
     const want = (ST.phase === "ring") ? 1 : 0;
     FX.sheepA += (want - FX.sheepA) * Math.min(1, dt * 2.6);
     if (FX.sheepA > 0.01) {
+      const S = VIEW.narrow ? SHEEP.narrow : SHEEP.wide;
       FX.sheep.visible = true;
       const a = FX.sheepA;
-      FX.sheep.material.opacity = a * (0.95 + 0.05 * Math.sin(T2 * 2.1));
-      FX.sheep.position.y = 21.45 + a * 0.85 + Math.sin(T2 * 0.9) * 0.07;
-      const sc = 0.88 + a * 0.12;
-      FX.sheep.scale.set(6.6 * sc, 4.74 * sc, 1);
+      FX.sheep.material.opacity = a * (0.96 + 0.04 * Math.sin(T2 * 2.1));
+      FX.sheep.position.set(S.x, S.y - (1 - a) * 2.2 + Math.sin(T2 * 0.9) * 0.07, S.z);
+      const sc = 0.9 + a * 0.1;
+      FX.sheep.scale.set(S.w * sc, S.h * sc, 1);
     } else if (FX.sheep.visible) FX.sheep.visible = false;
   }
   // 기자단 카메라 플래시 (스프라이트 1개 재사용 · 랜덤 은은한 펄스)
@@ -2703,6 +2725,15 @@ function renderEntities3(T2, dt) {
 /* ---------- HTML 말풍선 (3D 월드 좌표 → 화면 2D 투영) ---------- */
 function updateBubbles3(T2) {
   if (!W3.camera) return;
+  // 00:00 타종(ring) 순간에는 화면 위 말풍선(채팅/소원 버블)을 깔끔히 숨김 — after/자유 단계에서 다시 표시
+  if (ST.phase === "ring") {
+    for (let k = 0; k < C3.bubbles.length; k++) {
+      const b = C3.bubbles[k];
+      if (b.shown !== false) { b.el.style.opacity = "0"; b.el.style.display = "none"; b.shown = false; }
+      b.id = -1;
+    }
+    return;
+  }
   const ents = allEntities();
   // 활성 소원만 모아서 최신순 정렬
   const act = [];
@@ -2746,6 +2777,12 @@ function updateNameTags3(T2) {
   if (!W3.camera || !C3.tags || !C3.tagLayer) return;
   if (!ST.entered) {
     if (C3.tagsShown) { for (let k = 0; k < C3.tags.length; k++) { const t = C3.tags[k]; if (t.shown) { t.el.style.display = "none"; t.shown = false; } } C3.tagsShown = false; }
+    return;
+  }
+  // 타종(ring) 순간에는 머리 위 이름표도 숨겨 시네마틱 화면을 깔끔하게
+  if (ST.phase === "ring") {
+    for (let k = 0; k < C3.tags.length; k++) { const t = C3.tags[k]; if (t.shown) { t.el.style.display = "none"; t.shown = false; } }
+    C3.tagsShown = false;
     return;
   }
   C3.tagsShown = true;
@@ -3553,6 +3590,9 @@ function updateZoomUI() {
 function updateCamToggleUI() {
   const b = $("camToggle");
   updateZoomUI();
+  // 집결·타종 시네마틱(!camOverride) 중에는 모바일 조이스틱을 깔끔히 숨김 — '내 시점'을 누르면 즉시 복귀
+  const js = $("joystick");
+  if (js) js.classList.toggle("cine-off", !!ST.entered && (ST.phase === "gather" || ST.phase === "ring") && CAM.override !== "tps");
   if (!b) return;
   const inCine = ST.entered && (ST.phase === "gather" || ST.phase === "ring");
   b.classList.toggle("on", !!inCine);
@@ -5403,7 +5443,7 @@ function buildKRScene() {
   BB.rootL = new THREE.Group(); BB.rootL.position.set(bbL.x, 0, bbL.z); g.add(BB.rootL);
   BB.rootR = new THREE.Group(); BB.rootR.position.set(bbR.x, 0, bbR.z); g.add(BB.rootR);
   BB.baseL = { x: bbL.x, z: bbL.z }; BB.baseR = { x: bbR.x, z: bbR.z };
-  BB.shiftL = 1.0; BB.shiftR = 4.8; // narrow(세로)에서 안쪽으로 당길 거리
+  BB.baseL = { x: bbL.x, y: bbL.y, z: bbL.z }; BB.baseR = { x: bbR.x, y: bbR.y, z: bbR.z };
   buildBillboard(BB.rootL, { w: bbL.w, h: bbL.h, x: 0, y: bbL.y, z: 0, ry: bbL.ry, slot: "left" }, 512, 1024);
   buildBillboard(BB.rootR, { w: bbR.w, h: bbR.h, x: 0, y: bbR.y, z: 0, ry: bbR.ry, slot: "right" }, 1024, 512);
   // 우측 빌딩 옥상 지지대 (전광판 루트 기준 상대 좌표)
@@ -5700,12 +5740,19 @@ function buildKRScene() {
   return g;
 }
 
-/* 세로 좁은 화면(390×844 등)에서 두 전광판을 보신각 쪽으로 조금 더 모은다 */
+/* 전광판 배치 — 2026-12-29 시네마틱 구도(살짝 위 시점·가까운 거리)에 맞춰 양옆 전광판을 잘리지 않는 자리로 튜닝
+   · 데스크톱(fov 58 · 거리 28): 왼쪽 세로형 AD 01을 살짝 낮추고(중심 y 19m) 왼쪽으로(-17.5m) · 0.8배 → 지붕·전광판 모두 온전히
+   · 좁은 세로(모바일 fov 74 · 거리 28): 두 전광판을 보신각 양옆 하늘로 모으고 0.50/0.58배 → 붉은 양·보신각 지붕과 겹치지 않고 화면 종이 안에 들어옴 */
+const BB_LAYOUT = {
+  wide:   { L: { x: -17.5, y: 17.0, s: 0.75 }, R: { x: 20.2, y: 17.0, s: 1.00 } },
+  narrow: { L: { x: -11.0, y: 18.0, s: 0.52 }, R: { x: 9.5,  y: 19.0, s: 0.58 } }
+};
 function applyBillboardLayout3() {
   if (!BB.rootL || !BB.rootR || !BB.baseL || !BB.baseR) return;
-  const k = VIEW.narrow ? 1 : 0;
-  BB.rootL.position.x = BB.baseL.x + BB.shiftL * k;
-  BB.rootR.position.x = BB.baseR.x - BB.shiftR * k;
+  const o = VIEW.narrow ? BB_LAYOUT.narrow : BB_LAYOUT.wide;
+  // 그룹 원점이 지면(y=0)이라 중심 y를 맞추려면 root.y = 원하는 중심 y − 원래 중심 y × scale
+  BB.rootL.position.set(o.L.x, o.L.y - BB.baseL.y * o.L.s, BB.baseL.z); BB.rootL.scale.setScalar(o.L.s);
+  BB.rootR.position.set(o.R.x, o.R.y - BB.baseR.y * o.R.s, BB.baseR.z); BB.rootR.scale.setScalar(o.R.s);
 }
 
 function buildBillboard(parent, o, cw, ch) {
