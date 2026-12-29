@@ -342,6 +342,14 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 #siteTitle{display:inline-flex;align-items:center;gap:8px;padding:7px 16px;border-radius:999px;background:linear-gradient(180deg,#f8d794,#dca049);color:#231606;font-size:13px;font-weight:800;letter-spacing:.03em;box-shadow:0 2px 14px rgba(230,170,80,.35)}
 #siteTitle b{font-family:var(--serif,serif);font-size:15px;letter-spacing:.08em}
 @media (max-width:560px){#siteTitle{font-size:11px;padding:5px 11px}#siteTitle b{font-size:13px}}
+/* ===== 집결/타종 중 '내 시점 ↔ 타종 시점' 작은 토글 (gather/ring 에서만 표시) ===== */
+#camToggle{position:absolute;right:18px;bottom:calc(84px + var(--safe-b));display:none;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;border:1px solid rgba(245,200,115,.45);background:rgba(14,18,34,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-size:12px;font-weight:700;letter-spacing:.01em;color:#ffe9c2;cursor:pointer;z-index:8;box-shadow:0 6px 20px rgba(0,0,0,.4);transition:background .2s,transform .15s,border-color .2s;white-space:nowrap}
+#camToggle.on{display:inline-flex}
+#camToggle:hover{background:rgba(36,30,18,.88)}
+#camToggle:active{transform:scale(.96)}
+#camToggle svg{width:15px;height:15px;flex:none}
+#camToggle[data-mode="tps"]{border-color:rgba(127,226,200,.55);color:#c8f5e8;background:rgba(8,24,26,.8)}
+@media (max-width:560px){#camToggle{right:10px;bottom:calc(76px + var(--safe-b));font-size:11px;padding:6px 11px;gap:5px}#camToggle svg{width:13px;height:13px}}
 
 </style>
 </head>
@@ -390,6 +398,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
     <button type="button" id="copyLink"><svg viewBox="0 0 20 20" fill="none"><path d="M8.2 11.8a3.4 3.4 0 0 0 4.8 0l2.6-2.6a3.4 3.4 0 0 0-4.8-4.8l-1.1 1.1M11.8 8.2a3.4 3.4 0 0 0-4.8 0L4.4 10.8a3.4 3.4 0 0 0 4.8 4.8l1.1-1.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span id="copyLabel">링크 복사</span></button>
     <button type="button" id="shareX"><svg viewBox="0 0 20 20" fill="none"><path d="M3.4 3.2h3.3l3.6 5 4.2-5h1.9l-5.2 6.1 5.5 7.5h-3.3l-3.9-5.4-4.5 5.4H2.9l5.6-6.6-5.1-7z" fill="currentColor"/></svg><span id="shareXLabel">X로 공유</span></button>
   </div>
+
+  <button type="button" id="camToggle" aria-label="내 시점으로 보기" title="내 시점으로 보기" data-mode="cine"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.5 8.4h3.1l1.4-2.2h8l1.4 2.2h3.1v10h-17z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="13.4" r="3.1" stroke="currentColor" stroke-width="1.6"/></svg><span id="camToggleLabel">내 시점</span></button>
 
   <div id="hint"></div>
 
@@ -2092,44 +2102,71 @@ function allEntities() {
 
 
 /* =====================================================================
-   🎥 카메라 리그 (눈높이 로우앵글 · 마우스/터치 드래그 오비트 · 시네마틱)
+   🎥 카메라 리그 — GTA식 3인칭 추적(roam) ↔ 시네마틱 로우앵글(gather/ring)
    ===================================================================== */
 function audioOn() { return audio.ready && !audio.muted; }
+/* GTA식 3인칭 추적 기본값 — 내 캐릭터 등 뒤 살짝 위에서 실시간 추종
+   거리 5.4m · 카메라 높이 ≈ 2.2m(어깨 1.55 + 0.65) · 수평에 가까운 시선으로 보신각과 캐릭터를 함께 담는다 */
+const TPS = {
+  anchorY: 1.55,   // 추적 기준 높이(내 캐릭터 어깨)
+  lift: 0.7,       // 시선 중심을 어깨 위로 올려 캐릭터를 화면 중앙 하단에 두고 앞쪽 보신각을 함께 담음
+  dist: 5.2,       // 기본 거리 (4.8~6.0)
+  pitch: 0.12,     // 기본 고저(rad) → 높이 오프셋 sin(0.12)×5.2 ≈ 0.62m (지면 위 ≈ 2.17m)
+  minDist: 2.4, maxDist: 16,
+  minPitch: 0.015, maxPitch: 1.02
+};
 const CAM = {
-  mode: "auto",                       // auto | manual
-  curTgt: null, manTgt: null,
-  curYaw: 0, curPitch: -0.27, curDist: 19.6,
-  yaw: 0, pitch: -0.27, dist: 19.6
+  mode: "auto",                       // auto(단계별 자동) | manual(고정 뷰 · setView3)
+  kind: "attract",                    // 지금 보간 중인 목표 종류: attract | tps | cine | manual
+  curTgt: null, manTgt: null, _look: null,
+  curYaw: 0, curPitch: 0.12, curDist: 5.4, curLookLift: 0, curFov: 44,
+  tpsYaw: 0, tpsPitch: TPS.pitch, tpsDist: TPS.dist,   // 내 캐릭터 중심 자유 회전 · 줌 (페이즈가 바뀌어도 유지)
+  yaw: 0, pitch: -0.27, dist: 19.6,   // manual 고정 뷰 전용
+  override: null                      // 집결/타종 중 사용자 선택: null(자동 시네마틱) | "tps"(내 시점)
 };
 function camInit() {
   CAM.curTgt = new THREE.Vector3(0, 8.4, -10.5);
   CAM.manTgt = new THREE.Vector3(0, 8.4, -10.5);
+  CAM._look = new THREE.Vector3();
+  CAM.curLookLift = 0; CAM.curFov = viewFov3();
 }
 /* 세로 화면 보정 — 좁은 세로(aspect<0.75)에서는 카메라를 조금 더 뒤로 빼고 화각을 넓혀 양쪽 전광판이 최대한 화면 안에 들어오게 한다 */
 function viewFov3() { return VIEW.narrow ? 74 : (VIEW.portrait ? 70 : 44); }
+function tpsFov3() { return VIEW.narrow ? 74 : (VIEW.portrait ? 68 : 66); }
 function applyPortraitFrame(w) {
   if (VIEW.narrow) { w.dist *= 1.42; w.pitch *= 0.72; w.yaw = (w.yaw || 0) * 0.2; }
   else if (VIEW.portrait) { w.dist *= 1.17; w.pitch *= 0.7; }
   return w;
 }
+function camTpsView() {
+  return {
+    kind: "tps",
+    tx: player ? player.x : 0, ty: TPS.anchorY, tz: player ? player.y : 0,
+    yaw: CAM.tpsYaw, pitch: CAM.tpsPitch, dist: CAM.tpsDist,
+    lookLift: TPS.lift, fov: tpsFov3(), k: 11.0
+  };
+}
 function camDesired(T2) {
   const kr = ST.room !== "jp";
   if (!ST.entered) {
-    return { tx: 0, ty: kr ? 8.6 : 3.4, tz: kr ? -10.5 : -7.5, yaw: Math.sin(T2 * 0.07) * 0.1, pitch: kr ? -0.186 : -0.08, dist: kr ? 33.0 : 25.0 };
+    const w = { kind: "attract", tx: 0, ty: kr ? 8.6 : 3.4, tz: kr ? -10.5 : -7.5, yaw: Math.sin(T2 * 0.07) * 0.1, pitch: kr ? -0.186 : -0.08, dist: kr ? 33.0 : 25.0, lookLift: 0, fov: viewFov3(), k: 5.0 };
+    return applyPortraitFrame(w);
   }
-  if (ST.phase === "gather" && !ST.ringStarted) {
-    return { tx: 0, ty: kr ? 8.4 : 3.3, tz: kr ? -10.5 : -7.5, yaw: 0.14 + Math.sin(T2 * 0.1) * 0.03, pitch: kr ? -0.15 : -0.06, dist: kr ? 35.5 : 26.5 };
+  if (ST.phase === "gather" || ST.phase === "ring") {
+    if (CAM.override !== "tps") {
+      let w;
+      if (ST.phase === "gather" && !ST.ringStarted) {
+        w = { kind: "cine", tx: 0, ty: kr ? 8.4 : 3.3, tz: kr ? -10.5 : -7.5, yaw: 0.14 + Math.sin(T2 * 0.1) * 0.03, pitch: kr ? -0.15 : -0.06, dist: kr ? 35.5 : 26.5, lookLift: 0, fov: viewFov3(), k: 2.8 };
+      } else if (ST.phase === "ring" && !ST.ringDone) {
+        w = { kind: "cine", tx: 0, ty: kr ? 8.2 : 3.1, tz: kr ? -10.5 : -7.5, yaw: kr ? 0.14 : 0.15, pitch: kr ? -0.27 : -0.05, dist: kr ? 36.5 : 17.5, lookLift: 0, fov: viewFov3(), k: 2.8 };
+      } else {
+        w = { kind: "cine", tx: 0, ty: kr ? 8.4 : 3.2, tz: kr ? -10.5 : -7.5, yaw: 0.08, pitch: kr ? -0.25 : -0.06, dist: kr ? 37.0 : 20.0, lookLift: 0, fov: viewFov3(), k: 2.8 };
+      }
+      return applyPortraitFrame(w);
+    }
   }
-  if (ST.phase === "ring" && !ST.ringDone) {
-    return { tx: 0, ty: kr ? 8.2 : 3.1, tz: kr ? -10.5 : -7.5, yaw: kr ? 0.14 : 0.15, pitch: kr ? -0.27 : -0.05, dist: kr ? 36.5 : 17.5 };
-  }
-  if (ST.phase === "ring") {
-    return { tx: 0, ty: kr ? 8.4 : 3.2, tz: kr ? -10.5 : -7.5, yaw: 0.08, pitch: kr ? -0.25 : -0.06, dist: kr ? 37.0 : 20.0 };
-  }
-  return {
-    tx: player.x * 0.14, ty: kr ? 8.8 : 3.4, tz: kr ? -10.5 : -7.5,
-    yaw: player.x * 0.012 + Math.sin(T2 * 0.06) * 0.02, pitch: kr ? -0.186 : -0.08, dist: kr ? 32.4 : 24.0
-  };
+  // 자유 산책 · 타종 종료(after) · 집결/타종 중 '내 시점' 선택 → GTA식 3인칭 추적
+  return camTpsView();
 }
 function lerpAngle3(a, b, t) {
   let d = (b - a) % (Math.PI * 2);
@@ -2138,24 +2175,26 @@ function lerpAngle3(a, b, t) {
 }
 function snapCamera() {
   const w = camDesired(T);
-  applyPortraitFrame(w);
   CAM.curTgt.set(w.tx, w.ty, w.tz);
   CAM.curYaw = w.yaw; CAM.curPitch = w.pitch; CAM.curDist = w.dist;
+  CAM.curLookLift = w.lookLift || 0; CAM.curFov = w.fov; CAM.kind = w.kind;
   CAM.mode = "auto";
 }
 function updateCamera3(dt, T2) {
   let w;
   if (CAM.mode === "manual") {
-    w = { tx: CAM.manTgt.x, ty: CAM.manTgt.y, tz: CAM.manTgt.z, yaw: CAM.yaw, pitch: CAM.pitch, dist: CAM.dist };
+    w = { kind: "manual", tx: CAM.manTgt.x, ty: CAM.manTgt.y, tz: CAM.manTgt.z, yaw: CAM.yaw, pitch: CAM.pitch, dist: CAM.dist, lookLift: 0, fov: viewFov3(), k: 16 };
   } else {
     w = camDesired(T2);
-    applyPortraitFrame(w);
   }
-  const k = 1 - Math.exp(-dt * (CAM.mode === "manual" ? 16 : 5.0));
-  CAM.curTgt.x = lerp(CAM.curTgt.x, w.tx, k); CAM.curTgt.y = lerp(CAM.curTgt.y, w.ty, k); CAM.curTgt.z = lerp(CAM.curTgt.z, w.tz, k);
-  CAM.curYaw = lerpAngle3(CAM.curYaw, w.yaw, k);
-  CAM.curPitch = lerp(CAM.curPitch, w.pitch, k);
-  CAM.curDist = lerp(CAM.curDist, w.dist, k);
+  CAM.kind = w.kind;
+  const kk = 1 - Math.exp(-dt * w.k);
+  CAM.curTgt.x = lerp(CAM.curTgt.x, w.tx, kk); CAM.curTgt.y = lerp(CAM.curTgt.y, w.ty, kk); CAM.curTgt.z = lerp(CAM.curTgt.z, w.tz, kk);
+  CAM.curYaw = lerpAngle3(CAM.curYaw, w.yaw, kk);
+  CAM.curPitch = lerp(CAM.curPitch, w.pitch, kk);
+  CAM.curDist = lerp(CAM.curDist, w.dist, kk);
+  CAM.curLookLift = lerp(CAM.curLookLift, w.lookLift || 0, kk);
+  CAM.curFov = lerp(CAM.curFov, w.fov, kk);
   const cp = Math.cos(CAM.curPitch);
   let px = CAM.curTgt.x + Math.sin(CAM.curYaw) * cp * CAM.curDist;
   let py = CAM.curTgt.y + Math.sin(CAM.curPitch) * CAM.curDist;
@@ -2167,28 +2206,30 @@ function updateCamera3(dt, T2) {
   }
   const cam = W3.camera;
   cam.position.set(px, Math.max(0.45, py), pz);
-  cam.lookAt(CAM.curTgt);
-  const wantFov = viewFov3();
-  if (cam.fov !== wantFov) { cam.fov = wantFov; cam.updateProjectionMatrix(); }
-}
-function orbitStart() {
-  if (CAM.mode !== "manual") {
-    CAM.mode = "manual";
-    CAM.yaw = CAM.curYaw; CAM.pitch = CAM.curPitch; CAM.dist = CAM.curDist;
-    CAM.manTgt.copy(CAM.curTgt);
-  }
+  CAM._look.set(CAM.curTgt.x, CAM.curTgt.y + CAM.curLookLift, CAM.curTgt.z);
+  cam.lookAt(CAM._look);
+  if (Math.abs(cam.fov - CAM.curFov) > 0.02) { cam.fov = CAM.curFov; cam.updateProjectionMatrix(); }
 }
 function orbitBy(dx, dy) {
-  orbitStart();
-  CAM.yaw -= dx * 0.0052;
-  CAM.pitch = clamp(CAM.pitch + dy * 0.0042, -0.52, 1.18);
+  if (CAM.mode === "manual") {
+    CAM.yaw -= dx * 0.0052;
+    CAM.pitch = clamp(CAM.pitch + dy * 0.0042, -0.52, 1.18);
+    return;
+  }
+  if (!ST.entered) return;
+  if ((ST.phase === "gather" || ST.phase === "ring") && CAM.override !== "tps") return;   // 자동 시네마틱 시점 유지
+  // GTA식 — 내 캐릭터 중심 360° 자유 회전, 세로는 지면 관통·뒤집힘 없게 안전 클램프
+  CAM.tpsYaw = (((CAM.tpsYaw - dx * 0.0055 + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+  CAM.tpsPitch = clamp(CAM.tpsPitch + dy * 0.0042, TPS.minPitch, TPS.maxPitch);
 }
 function orbitZoom(f) {
-  orbitStart();
-  CAM.dist = clamp(CAM.dist * f, 5, 78);
+  if (CAM.mode === "manual") { CAM.dist = clamp(CAM.dist * f, 5, 78); return; }
+  if (!ST.entered) return;
+  if ((ST.phase === "gather" || ST.phase === "ring") && CAM.override !== "tps") return;
+  CAM.tpsDist = clamp(CAM.tpsDist * f, TPS.minDist, TPS.maxDist);
 }
 function setView3(v) {
-  if (!v) { CAM.mode = "auto"; return; }
+  if (!v) { CAM.mode = "auto"; CAM.override = null; if (typeof updateCamToggleUI === "function") updateCamToggleUI(); return; }
   CAM.mode = "manual";
   if (v.tx != null) CAM.manTgt.set(v.tx, v.ty != null ? v.ty : CAM.manTgt.y, v.tz != null ? v.tz : CAM.manTgt.z);
   if (v.yaw != null) CAM.yaw = v.yaw;
@@ -2196,7 +2237,14 @@ function setView3(v) {
   if (v.dist != null) CAM.dist = v.dist;
   if (v.snap !== false) {
     CAM.curTgt.copy(CAM.manTgt); CAM.curYaw = CAM.yaw; CAM.curPitch = CAM.pitch; CAM.curDist = CAM.dist;
+    CAM.curLookLift = 0; CAM.curFov = viewFov3(); CAM.kind = "manual";
   }
+}
+/* 단계 전환 시(23:59 집결 · 00:00 타종 · after 복귀) 카메라 선택 초기화 + 토글 버튼 갱신 */
+function onPhaseCam3(prev, p) {
+  if (p === "free" || p === "after") CAM.override = null;
+  else if (p === "gather" && prev !== "ring") CAM.override = null;
+  if (typeof updateCamToggleUI === "function") updateCamToggleUI();
 }
 
 /* =====================================================================
@@ -2275,7 +2323,7 @@ function initFx3() {
   const sheepTex = new THREE.CanvasTexture(makeSheepTex()); sheepTex.encoding = THREE.sRGBEncoding;
   const sheepMat = new THREE.SpriteMaterial({ map: sheepTex, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, depthTest: false, toneMapped: false });
   const sheep = new THREE.Sprite(sheepMat);
-  sheep.position.set(8.5, 19.1, -13.5); sheep.scale.set(8.4, 6.0, 1); sheep.visible = false; sheep.renderOrder = 4;
+  sheep.position.set(8.8, 22.3, -13.5); sheep.scale.set(6.6, 4.74, 1); sheep.visible = false; sheep.renderOrder = 4;
   if (KRV.group) KRV.group.add(sheep);
   FX.sheep = sheep; FX.sheepA = 0;
 }
@@ -2374,9 +2422,9 @@ function updateFx3(dt, T2) {
       FX.sheep.visible = true;
       const a = FX.sheepA;
       FX.sheep.material.opacity = a * (0.95 + 0.05 * Math.sin(T2 * 2.1));
-      FX.sheep.position.y = 18.2 + a * 0.9 + Math.sin(T2 * 0.9) * 0.08;
+      FX.sheep.position.y = 21.45 + a * 0.85 + Math.sin(T2 * 0.9) * 0.07;
       const sc = 0.88 + a * 0.12;
-      FX.sheep.scale.set(8.4 * sc, 6.0 * sc, 1);
+      FX.sheep.scale.set(6.6 * sc, 4.74 * sc, 1);
     } else if (FX.sheep.visible) FX.sheep.visible = false;
   }
   // 기자단 카메라 플래시 (스프라이트 1개 재사용 · 랜덤 은은한 펄스)
@@ -2519,6 +2567,15 @@ function charDirAngle(dir) {
   if (dir === "right") return Math.PI / 2;
   return 0; // down → +z (카메라 쪽)
 }
+/* 내 캐릭터 몸 방향(rotation.y) 부드러운 회전 — 이동 방향으로 자연스럽게 돌고, 서면 보신각 쪽으로 */
+function faceVel3(e, dt, rate) {
+  if (e.angle == null) e.angle = charDirAngle(e.dir);
+  if (Math.abs(e.vx) + Math.abs(e.vy) > 0.01) e.angle = lerpAngle3(e.angle, Math.atan2(e.vx, e.vy), 1 - Math.exp(-dt * (rate || 13)));
+}
+function faceUp3(e, dt) {
+  if (e.angle == null) return;
+  e.angle = lerpAngle3(e.angle, Math.PI, 1 - Math.exp(-dt * 7));
+}
 function setInst(part, i, mat, color) {
   C3.parts[part].setMatrixAt(i, mat);
   if (color != null) { C3.parts[part].setColorAt(i, C3.tmp.c.set(color).convertSRGBToLinear()); }
@@ -2561,7 +2618,7 @@ function renderEntities3(T2, dt) {
     if (e.emote === "pray") tilt = -0.14;
     else if (T2 - e.bowAt < 0.95 && e.bowAt > -900) tilt = -0.34 * Math.sin(Math.PI * clamp((T2 - e.bowAt) / 0.95, 0, 1));
     else if (e.crowd && e.state === "free") tilt = 0.045; // 살짝 올려다보는 자세
-    const yaw = charDirAngle(e.dir);
+    const yaw = (e.isPlayer && !e.remote && e.angle != null) ? e.angle : charDirAngle(e.dir);
     // base = T(x, bob, y) * RotY(yaw) * RotX(tilt)
     P.t.makeTranslation(e.x, bob, e.y);
     P.r.makeRotationY(yaw);
@@ -2687,13 +2744,15 @@ function updateNameTags3(T2) {
   cand.sort(function (a, b) { return a.d2 - b.d2; });
   const MAX_D = 34;
   let slotIdx = 0;
-  if (me) placeTag3(C3.tags[slotIdx++], me, cam, 1, true);
-  for (let i = 0; i < cand.length && slotIdx < C3.tags.length; i++) {
+  // 가까운 NPC 이름표를 먼저 깔고, 내 캐릭터(금색) 이름표는 맨 마지막 슬롯에 올려 NPC 이름표에 가리지 않게
+  const npcCap = me ? C3.tags.length - 1 : C3.tags.length;
+  for (let i = 0; i < cand.length && slotIdx < npcCap; i++) {
     const d = Math.sqrt(cand[i].d2);
     if (d > MAX_D) break;
     const al = Math.max(0, Math.min(1, (MAX_D - d) / 12));
     placeTag3(C3.tags[slotIdx], cand[i].e, cam, al, false) ? slotIdx++ : 0;
   }
+  if (me && slotIdx < C3.tags.length) placeTag3(C3.tags[slotIdx++], me, cam, 1, true);
   for (let k = slotIdx; k < C3.tags.length; k++) {
     const t = C3.tags[k];
     if (t.shown) { t.el.style.display = "none"; t.shown = false; }
@@ -2816,18 +2875,19 @@ function updateEntity(e, dt, T2) {
   if (e.state === "toSlot" && e.slot) {
     const dx = e.slot.x - e.x, dy = e.slot.y - e.y, d = Math.hypot(dx, dy);
     const sp = 3.2;
-    if (d < 0.1) { e.x = e.slot.x; e.y = e.slot.y; e.state = "gathered"; e.vx = 0; e.vy = 0; e.moving = false; e.dir = "up"; }
+    if (d < 0.1) { e.x = e.slot.x; e.y = e.slot.y; e.state = "gathered"; e.vx = 0; e.vy = 0; e.moving = false; e.dir = "up"; if (isMe) faceUp3(e, dt); }
     else {
       const st = Math.min(sp, d * 4.0 + 0.6);
       e.vx = dx / d * st; e.vy = dy / d * st;
       e.x += e.vx * dt; e.y += e.vy * dt;
       e.moving = true; e.walkT += dt * st * 4.8;
-      if (d < 0.75) e.dir = "up"; else setDirFromVel(e);
+      if (d < 0.75) { e.dir = "up"; if (isMe) faceUp3(e, dt); } else { setDirFromVel(e); if (isMe) faceVel3(e, dt); }
     }
     return;
   }
   if (e.state === "gathered") {
     e.moving = false; e.vx = 0; e.vy = 0; e.dir = "up";
+    if (isMe) faceUp3(e, dt);
     if (ST.phase === "free" || ST.phase === "after") { e.state = "free"; e.slot = null; e.pause = rand(0.4, 2.2); return; }
     if (ST.ringDone) {
       const delay = isMe ? 0 : 2.6 + e.seed * 9;
@@ -2846,7 +2906,7 @@ function updateEntity(e, dt, T2) {
   if (e.emote) { e.moving = false; e.vx = 0; e.vy = 0; return; }
 
   if (isMe) {
-    if (ST.controlLocked) { e.moving = false; e.vx = 0; e.vy = 0; return; }
+    if (ST.controlLocked) { e.moving = false; e.vx = 0; e.vy = 0; faceUp3(e, dt); return; }
     let ix = 0, iy = 0;
     if (keys["KeyA"] || keys["ArrowLeft"]) ix -= 1;
     if (keys["KeyD"] || keys["ArrowRight"]) ix += 1;
@@ -2855,12 +2915,19 @@ function updateEntity(e, dt, T2) {
     if (joy.active) { ix += joy.dx; iy += joy.dy; }
     const im = Math.hypot(ix, iy);
     if (im > 0.2) {
-      if (im > 1) { ix /= im; iy /= im; }
+      const mag = im > 1 ? 1 : im;
+      // GTA식 카메라 기준 이동 — W: 카메라 정면, S: 카메라 뒤, A/D: 카메라 좌우 스트레이프
+      const cy = CAM.curYaw;
+      const fx = -Math.sin(cy), fz = -Math.cos(cy);   // 카메라가 보는 지면 방향
+      const rx = Math.cos(cy), rz = -Math.sin(cy);    // 카메라 기준 오른쪽
+      let wx = fx * (-iy) + rx * ix, wy = fz * (-iy) + rz * ix;
+      const wm = Math.hypot(wx, wy) || 1;
+      wx /= wm; wy /= wm;
       e.moveTarget = null;
-      e.vx = ix * e.speed; e.vy = iy * e.speed;
+      e.vx = wx * e.speed * mag; e.vy = wy * e.speed * mag;
       e.x += e.vx * dt; e.y += e.vy * dt;
       e.moving = true; e.walkT += dt * e.speed * 4.4;
-      setDirFromVel(e); clampToPlaza(e);
+      setDirFromVel(e); faceVel3(e, dt); clampToPlaza(e);
     } else if (e.moveTarget) {
       const dx = e.moveTarget.x - e.x, dy = e.moveTarget.y - e.y, d = Math.hypot(dx, dy);
       if (d < 0.16) { e.moveTarget = null; e.moving = false; e.vx = 0; e.vy = 0; }
@@ -2869,7 +2936,7 @@ function updateEntity(e, dt, T2) {
         e.vx = dx / d * sp; e.vy = dy / d * sp;
         e.x += e.vx * dt; e.y += e.vy * dt;
         e.moving = true; e.walkT += dt * sp * 4.4;
-        setDirFromVel(e); clampToPlaza(e);
+        setDirFromVel(e); faceVel3(e, dt); clampToPlaza(e);
       }
     } else { e.moving = false; e.vx = 0; e.vy = 0; }
     return;
@@ -2978,6 +3045,7 @@ function setPhase(p, now) {
   else if (p === "gather") startGather();
   else if (p === "ring") { if (!ST.gatherStarted) startGather(); startRing(); }
   if (phaseHook) phaseHook(prev, p);
+  if (typeof onPhaseCam3 === "function") onPhaseCam3(prev, p);
 }
 
 
@@ -3188,10 +3256,12 @@ function enterRoom(room, snap) {
   resetOverlayUI();
   lockWishUI(false);
   updateBellPreviewUI();
+  CAM.override = null;
+  updateCamToggleUI();
   syncRoomTiming();
-  // 플레이어 초기화 — 인파 속, 보신각을 올려다보는 자리
-  player.x = 0.55; player.y = 6.35; player.vx = 0; player.vy = 0; player.dir = "up"; player.moving = false; player.walkT = 0;
-  player.moveTarget = null; player.emote = null; player.slot = null; player.state = "free"; player.bowAt = -999;
+  // 플레이어 초기화 — 인파 뒤편 빈 자리, 보신각을 바라보는 등 뒤 3인칭 추적 시작점(등 뒤 통로 확보된 자리)
+  player.x = -0.5; player.y = 8.25; player.vx = 0; player.vy = 0; player.dir = "up"; player.moving = false; player.walkT = 0;
+  player.moveTarget = null; player.emote = null; player.slot = null; player.state = "free"; player.bowAt = -999; player.angle = Math.PI;
   player.wish = ""; player.wishAt = -999; player.wishId = 0;
   joy.active = false; joy.dx = 0; joy.dy = 0;
   snapCamera();
@@ -3365,6 +3435,8 @@ function bindGameEvents3() {
   });
   $("previewBell").addEventListener("click", manualStrike);
   $("previewJump").addEventListener("click", function () { $("ctrlPanel").classList.remove("on"); jumpToPreview(); });
+  const ctb = $("camToggle");
+  if (ctb) ctb.addEventListener("click", function (ev) { ev.stopPropagation(); toggleCamMode3(); });
   const tbtns = $("testBar").querySelectorAll("button");
   for (let i = 0; i < tbtns.length; i++) {
     tbtns[i].addEventListener("click", function () { jumpVirtual(Number(this.dataset.jump)); });
@@ -3409,6 +3481,27 @@ function frame(ts) {
   if (!ST.entered) drawEntryPreview(T);
   if (W3.ready) W3.renderer.render(W3.scene, W3.camera);
   requestAnimationFrame(frame);
+}
+
+/* ---------- 집결/타종 중 '내 시점 ↔ 타종 시점' 작은 토글 ---------- */
+function updateCamToggleUI() {
+  const b = $("camToggle"); if (!b) return;
+  const inCine = ST.entered && (ST.phase === "gather" || ST.phase === "ring");
+  b.classList.toggle("on", !!inCine);
+  const toTps = inCine && CAM.override !== "tps";   // 지금 자동 타종 시점 → 누르면 내 시점
+  const lab = $("camToggleLabel");
+  const txt = toTps ? "내 시점" : "타종 시점";
+  if (lab && lab.textContent !== txt) lab.textContent = txt;
+  const aria = toTps ? "내 시점으로 보기" : "타종 시점으로 보기";
+  if (b.getAttribute("aria-label") !== aria) b.setAttribute("aria-label", aria);
+  if (b.title !== aria) b.title = aria;
+  if (b.dataset.mode !== (toTps ? "cine" : "tps")) b.dataset.mode = toTps ? "cine" : "tps";
+}
+function toggleCamMode3() {
+  if (!(ST.phase === "gather" || ST.phase === "ring")) return;
+  CAM.override = (CAM.override === "tps") ? null : "tps";
+  updateCamToggleUI();
+  if (typeof showToast === "function") showToast(CAM.override === "tps" ? "내 시점으로 전환했어요" : "타종 시점으로 전환했어요");
 }
 
 /* ---------- 23:59 집결 ~ 공식 타종 종료까지 종 미리듣기/수동 타종 잠금 ---------- */
@@ -3494,9 +3587,9 @@ function boot3() {
       return {
         room: ST.room, phase: ST.phase, entered: ST.entered, rt: RT.mode, npcs: npcs.length, remotes: RT.users.size,
         strikeIdx: ST.strikeIdx, strikeCount: ST.strikeCount, ringDone: ST.ringDone,
-        player: { x: Math.round(player.x * 100) / 100, y: Math.round(player.y * 100) / 100, name: player.name, wish: player.wish },
+        player: { x: Math.round(player.x * 100) / 100, y: Math.round(player.y * 100) / 100, name: player.name, wish: player.wish, angle: Math.round(player.angle * 1000) / 1000 },
         target: ST.targetNY, now: vnow(), audio: audio.ready,
-        cam: { mode: CAM.mode, yaw: Math.round(CAM.curYaw * 1000) / 1000, pitch: Math.round(CAM.curPitch * 1000) / 1000, dist: Math.round(CAM.curDist * 100) / 100, tx: CAM.curTgt.x, ty: CAM.curTgt.y, tz: CAM.curTgt.z, x: Math.round(W3.camera.position.x * 100) / 100, y: Math.round(W3.camera.position.y * 100) / 100, z: Math.round(W3.camera.position.z * 100) / 100 },
+        cam: { mode: CAM.mode, kind: CAM.kind, override: CAM.override, yaw: Math.round(CAM.curYaw * 1000) / 1000, pitch: Math.round(CAM.curPitch * 1000) / 1000, dist: Math.round(CAM.curDist * 100) / 100, lift: Math.round(CAM.curLookLift * 100) / 100, fov: Math.round(W3.camera.fov * 10) / 10, tx: Math.round(CAM.curTgt.x * 100) / 100, ty: Math.round(CAM.curTgt.y * 100) / 100, tz: Math.round(CAM.curTgt.z * 100) / 100, x: Math.round(W3.camera.position.x * 100) / 100, y: Math.round(W3.camera.position.y * 100) / 100, z: Math.round(W3.camera.position.z * 100) / 100 },
         bb: BB.state, rings: FX.rings.length, fws: FX.fws3.length, is3d: true,
         tAnim: Math.round(T * 1000) / 1000, lastStrikeT: ST.lastStrikeT, flash: Math.round(FX.flash * 1000) / 1000, shake: Math.round(FX.shake * 1000) / 1000, ropeAng: Math.round(FX.ropeAng * 100) / 100,
         three: THREE.REVISION,
@@ -3508,7 +3601,7 @@ function boot3() {
     listen: function () { return listenBell(); }, live: { open: openLivePanel, close: closeLivePanel, state: LIVE },
     billboards: BB, parseYouTubeId: parseYouTubeId, audioSource: function () { return audioSourceInfo(ST.room); },
     audio: audio, RT: RT, ST: ST, FX: FX, player: player,
-    camera: { state: function () { return { mode: CAM.mode, yaw: CAM.curYaw, pitch: CAM.curPitch, dist: CAM.curDist, tx: CAM.curTgt.x, ty: CAM.curTgt.y, tz: CAM.curTgt.z }; }, set: setView3, orbit: orbitBy, zoom: orbitZoom, reset: function () { CAM.mode = "auto"; } },
+    camera: { state: function () { return { mode: CAM.mode, kind: CAM.kind, override: CAM.override, yaw: CAM.curYaw, pitch: CAM.curPitch, dist: CAM.curDist, lift: CAM.curLookLift, fov: W3.camera.fov, tx: CAM.curTgt.x, ty: CAM.curTgt.y, tz: CAM.curTgt.z, tpsYaw: CAM.tpsYaw, tpsPitch: CAM.tpsPitch, tpsDist: CAM.tpsDist }; }, set: setView3, orbit: orbitBy, zoom: orbitZoom, toggle: toggleCamMode3, resetTps: function () { CAM.tpsYaw = 0; CAM.tpsPitch = TPS.pitch; CAM.tpsDist = TPS.dist; }, reset: function () { CAM.mode = "auto"; CAM.override = null; updateCamToggleUI(); } },
     setView: setView3, bbHitTest: bbHitTest, groundHit: groundHit, three: W3,
     pause: function (v) { ANIM_PAUSE = !!v; }, freeze: function (sec) { FREEZE_SEC = (sec == null ? null : Number(sec)); lastSec = -1; if (sec != null && ST.entered) timelineUpdate(0, vnow()); },
     view: VIEW
@@ -4869,7 +4962,7 @@ function buildKRScene() {
   const lowerOpt = { cx: 0, cz: -10.5, hx: 9.9, hz: 7.1, yTop: 13.75, yEave: 5.78, rx: 0, p: 0.82, upturn: 0.98, kx: 3.0, kz: 2.3, segX: 30, segZ: 24, inner: { hx: 6.36, hz: 4.32, y: 8.22 } };
   const lowerRoof = new THREE.Mesh(buildRoofGeometry(lowerOpt), roofMat);
   g.add(lowerRoof);
-  eaveOutline3(g, lowerOpt, 0.075, 0xb08e4a);
+  // 1층 처마 라인: 처마 윤곽 튜브가 지붕(처마 높이 8.2m)보다 아래에 둥둥 떠서 늘어져 보이던 문제 → 제거(깔끔한 처마 실루엣 유지)
   const ridgeMat = stdMat(0x1a2130, { roughness: 0.7 });
   const ridgeLight = stdMat(0x3c465c, { roughness: 0.65, emissive: 0x141c2a, emissiveIntensity: 0.3 });
   // 하층 모서리 내림마루 (2F 바닥 모서리 → 처마 코너)
