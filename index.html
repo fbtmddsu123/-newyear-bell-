@@ -3450,6 +3450,7 @@ function switchRoom(room) {
   }, 330);
 }
 function updateUrlRoom(room) {
+  if (typeof CP !== "undefined" && CP && CP.on) return;   // 커플 방: #room=<코드> 유지
   try {
     const u = new URL(location.href);
     u.searchParams.set("room", room);
@@ -3785,6 +3786,7 @@ function boot3() {
   bindGameEvents3();
   if (typeof initChat3 === "function") initChat3();
   if (typeof adminInit3 === "function") adminInit3();
+  if (typeof cpInit === "function") cpInit();
   setupBanner();
   if (IS_TEST) $("testBar").classList.add("on");
   window.addEventListener("resize", resizeView3);
@@ -4041,22 +4043,25 @@ function fbAttach(user) {
   // 접속자 목록
   fbSub(db.ref("presence"), "value", function (snap) { fbApplyPresence(snap.val() || {}); });
 
-  // 채팅: 최근 40건 실시간 구독
-  var chatRef = db.ref("chat").limitToLast(CHAT_LAST_N);
-  fbSub(chatRef, "child_added", fbChatAdded);
-  fbSub(chatRef, "child_removed", function (snap) { if (typeof chatRemoveByKey3 === "function") chatRemoveByKey3(snap.key); });
-  fbSub(chatRef, "child_changed", function (snap) { var d = snap.val() || {}; if (typeof chatUpdateByKey3 === "function") chatUpdateByKey3(snap.key, d.text); });
+  var cpMode = (typeof CP !== "undefined" && CP && CP.on);
+  if (!cpMode) {
+    // 채팅: 최근 40건 실시간 구독 (공개 광장 모드에서만)
+    var chatRef = db.ref("chat").limitToLast(CHAT_LAST_N);
+    fbSub(chatRef, "child_added", fbChatAdded);
+    fbSub(chatRef, "child_removed", function (snap) { if (typeof chatRemoveByKey3 === "function") chatRemoveByKey3(snap.key); });
+    fbSub(chatRef, "child_changed", function (snap) { var d = snap.val() || {}; if (typeof chatUpdateByKey3 === "function") chatUpdateByKey3(snap.key, d.text); });
 
-  // 내가 밴되었는지
-  fbSub(db.ref("banned/" + user.uid), "value", function (snap) {
-    var v = snap.val();
-    if (typeof chat3SetBanned === "function") chat3SetBanned(!!v, v && v.reason);
-  });
+    // 내가 밴되었는지
+    fbSub(db.ref("banned/" + user.uid), "value", function (snap) {
+      var v = snap.val();
+      if (typeof chat3SetBanned === "function") chat3SetBanned(!!v, v && v.reason);
+    });
 
-  // 상단 한 줄 공지
-  fbSub(db.ref("notices/current"), "value", function (snap) {
-    if (typeof chat3ShowNotice === "function") chat3ShowNotice(snap.val());
-  });
+    // 상단 한 줄 공지
+    fbSub(db.ref("notices/current"), "value", function (snap) {
+      if (typeof chat3ShowNotice === "function") chat3ShowNotice(snap.val());
+    });
+  }
 
   if (typeof updatePresenceText === "function") updatePresenceText();
 }
@@ -4073,6 +4078,7 @@ function fbWritePresence(initial) {
     dir: player.dir || "up",
     at: firebase.database.ServerValue.TIMESTAMP
   };
+  if (typeof CP !== "undefined" && CP && CP.on) payload.rm = CP.code;   // 커플 방 코드 (같은 코드끼리만 보임)
   var ref = RT._db.ref("presence/" + RT._presenceUid);
   try {
     if (initial) {
@@ -4092,7 +4098,8 @@ function rtPushNow() {
 function rtTick(dt) {
   if (RT.mode !== "firebase") return;
   var now = performance.now();
-  if (now - RT._lastPush >= FB_PRESENCE_HEARTBEAT_MS) {
+  var hb = (typeof CP !== "undefined" && CP && CP.on) ? 180 : FB_PRESENCE_HEARTBEAT_MS;   // 커플 모드: 180ms로 촘촘히 동기화
+  if (now - RT._lastPush >= hb) {
     RT._lastPush = now;
     fbWritePresence(false);
   }
@@ -4108,6 +4115,7 @@ function fbPruneStale() {
     if (e && e._at && now - e._at > FB_PRESENCE_STALE_MS) dead.push(uid);
   });
   for (var i = 0; i < dead.length; i++) RT.users.delete(dead[i]);
+  if (dead.length && typeof cpOnPeerPruned === "function") cpOnPeerPruned(dead);
   if (dead.length && typeof updatePresenceText === "function") updatePresenceText();
 }
 
@@ -4115,19 +4123,25 @@ function fbPruneStale() {
 function fbApplyPresence(all) {
   var now = fbServerNow();
   var seen = Object.create(null);
+  var cpMode = (typeof CP !== "undefined" && CP && CP.on);
   for (var uid in all) {
     if (!Object.prototype.hasOwnProperty.call(all, uid)) continue;
     if (uid === myUid) continue;
     var d = all[uid];
     if (!d || typeof d !== "object") continue;
+    // 커플 모드: 같은 방 코드(rm)를 가진 상대만 · 공개 모드: 커플 방 사람들은 보이지 않게
+    if (cpMode) { if (d.rm !== CP.code) continue; }
+    else if (d.rm) continue;
     var at = Number(d.at) || 0;
     if (at && now - at > FB_PRESENCE_STALE_MS) continue;   // 서버에 남은 유령 노드 무시
     seen[uid] = 1;
     rtApplyUser(uid, d);
+    if (cpMode && typeof cpOnPeerPresence === "function") cpOnPeerPresence(uid, d, now);
   }
   var dead = [];
   RT.users.forEach(function (e, k) { if (!seen[k]) dead.push(k); });
   for (var i = 0; i < dead.length; i++) RT.users.delete(dead[i]);
+  if (cpMode && typeof cpOnPeersChanged === "function") cpOnPeersChanged(seen);
   if (typeof updatePresenceText === "function") updatePresenceText();
 }
 function rtApplyUser(uid, d) {
@@ -4328,6 +4342,15 @@ function showHint(ms) {
 
 
 function onRtMode(mode) {
+  if (typeof CP !== "undefined" && CP && CP.on) {
+    // 커플 모드: NPC 인파 없이 단둘만 있는 광장
+    if (npcs.length) npcs = [];
+    npcRoom = ST.room;
+    updatePresenceText();
+    if (typeof chat3OnRtMode === "function") chat3OnRtMode(mode);
+    if (typeof cpOnRtMode === "function") cpOnRtMode(mode);
+    return;
+  }
   // 실시간 연결(firebase) 중에도 NPC 인파는 시각적으로 유지 — 배지는 실제 접속자 수를 표시
   if (!npcs.length || npcRoom !== ST.room) { npcs = createNpcs(ST.room, 58); npcRoom = ST.room; }
   if (ST.entered && ST.gatherStarted && !ST.ringStarted) assignGatherSlots(allEntities());
@@ -4338,6 +4361,7 @@ function onRtMode(mode) {
 function updatePresenceText() {
   const p = $("presence"), pt = $("presenceText"), b = $("modeBadge");
   if (!p) return;
+  if (typeof CP !== "undefined" && CP && CP.on && typeof cpUpdatePresenceBadge === "function") { cpUpdatePresenceBadge(); return; }
   if (RT.mode === "firebase" || RT.mode === "supabase") {
     pt.textContent = L.cntOnline(rtCount());
     p.classList.remove("demo", "fail"); p.classList.add("online");
@@ -4546,6 +4570,7 @@ function manualStrike() {
   if (!audioOn()) { try { audio.unlock().then(function () { audio.setVolume(Number($("volSlider").value) / 100); }); } catch (e) {} }
 }
 function shareUrl() {
+  if (typeof CP !== "undefined" && CP && CP.on && typeof cpInviteUrl === "function") return cpInviteUrl();
   try {
     const u = new URL(location.href);
     u.searchParams.delete("test");
@@ -6005,6 +6030,7 @@ function chat3IsBanned() { return !!CHAT3.banned; }
 function chat3Blocked() { return !!CHAT3.banned; }
 function chat3Placeholder() {
   if (CHAT3.banned) return CHAT3_BANNED_MSG;
+  if (typeof CP !== "undefined" && CP && CP.on) return "메시지 보내기 · メッセージを送る";
   return (typeof L !== "undefined" && L && L.wishPh) ? L.wishPh : "소원을 한 줄로 남겨 보세요";
 }
 /* 밴/해제 · 언어 변경 시 입력창 상태 동기화 */
@@ -6065,12 +6091,18 @@ function chat3TrySend(text) {
     return false;
   }
   if (!chat3Filter(text)) return false;
+  const cpOn = (typeof CP !== "undefined" && CP && CP.on);
   const now = performance.now();
-  if (now - CHAT3.lastSend < CHAT_COOLDOWN_MS) {
+  if (now - CHAT3.lastSend < (cpOn ? 600 : CHAT_COOLDOWN_MS)) {
     if (typeof showToast === "function") showToast("연속 전송은 잠시 후 다시 해 주세요");
     return false;
   }
   CHAT3.lastSend = now;
+  if (cpOn) {
+    // 커플 모드: 공개 /chat 노드가 아닌 presence/{uid}/cmsg 로만 전송 (둘만 보는 대화)
+    if (typeof cpSendPrivateChat === "function") return cpSendPrivateChat(text);
+    return false;
+  }
   if (typeof RT !== "undefined" && RT.mode === "firebase" && RT._db && window.firebase) {
     try {
       RT._db.ref("chat").push({
@@ -6471,6 +6503,845 @@ function adminPreview3(v) {
   adminSetAuthed(!!v, v ? FB_ADMIN_EMAIL : "");
   if (ADMIN.panel) ADMIN.panel.classList.toggle("on", !!v);
   return ADMIN.on;
+}
+
+
+/* =====================================================================
+   💕 커플(2인 프라이빗) 모드 — s9_couple.js
+   - 진입: URL 해시 `#room=<비밀코드>` 또는 `?room=<비밀코드>` (kr/jp 외 값)
+   - 같은 코드를 가진 두 사람만 서로 보임 (presence/$uid/rm == 코드 로 필터)
+   - NPC 인파·공개 채팅 없음 · 단둘만의 보신각 광장
+   - 프라이빗 채팅: presence/$uid/cmsg · cmsgAt (공개 /chat 노드 사용 안 함)
+   - 공동 타종: presence/$uid/strikeAt · strikeType → 상대 화면 즉시 triggerStrike(-1, true)
+   - 실시간 마이크: Firebase presence/$uid/rtc 를 시그널링으로 쓰는 1:1 WebRTC P2P 음성
+     (STUN 2대 · uid 사전순으로 caller/callee 고정 · ICE trickle)
+   ===================================================================== */
+var CP = {
+  on: false, code: "", active: false, micError: "",
+  peerUid: "", peerName: "", peerOnline: false, peerRtc: null,
+  isCaller: false, isCallerInit: false,
+  pc: null, pcSid: "", pcState: "closed", offering: false, answering: false,
+  appliedAnswerSid: "", appliedAnswerSdp: "", failedOfferSid: "", failedOfferAt: 0,
+  localStream: null, remoteStream: null, audioEl: null,
+  ac: null, srcNode: null, analyser: null, anBuf: null, level: 0, remoteSpeaking: false, lastSpeakAt: 0,
+  seenCand: {}, pendingCands: [], localCandCount: 0,
+  lastCmsgAt: {}, lastStrikeAt: {}, msgSeq: 0,
+  offerTimer: 0, retryTimer: 0, retries: 0, status: "off",
+  speakEl: null, lastPoll: 0, unlocked: false
+};
+var CP_ICE_CONFIG = {
+  iceServers: [
+    { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }
+  ]
+};
+
+/* ---------- 진입 코드 파싱 ---------- */
+function cpCleanCode(s) {
+  s = String(s || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
+  return s.length >= 3 ? s : "";
+}
+function cpGetCode() {
+  try {
+    var h = String(location.hash || "");
+    var m = /(?:^#|&)room=([^&]+)/.exec(h);
+    if (m) { var c1 = cpCleanCode(decodeURIComponent(m[1])); if (c1) return c1; }
+    if (location.search) {
+      var q = new URLSearchParams(location.search);
+      var r = q.get("room");
+      if (r && r !== "kr" && r !== "jp") { var c2 = cpCleanCode(r); if (c2) return c2; }
+    }
+  } catch (e) {}
+  return "";
+}
+function cpInviteUrl() {
+  try {
+    return location.origin + location.pathname + "#room=" + encodeURIComponent(CP.code || "");
+  } catch (e) { return location.href; }
+}
+
+/* ---------- UI 주입 ---------- */
+var CP_CSS = [
+  "#cpBar{position:absolute;left:18px;top:64px;z-index:9;display:none;flex-direction:column;gap:6px;pointer-events:none;max-width:min(600px,calc(100vw - 20px))}",
+  "body.couple #cpBar{display:flex}",
+  "#cpBadge{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;padding:4px 11px;border-radius:999px;background:linear-gradient(90deg,rgba(84,24,62,.86),rgba(34,18,58,.86));border:1px solid rgba(255,150,200,.5);color:#ffe2f0;font-size:11px;font-weight:800;letter-spacing:.01em;box-shadow:0 4px 16px rgba(0,0,0,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}",
+  "#cpPeerDot{flex:none;width:7px;height:7px;border-radius:50%;background:#7a839c;display:inline-block;box-shadow:0 0 0 2px rgba(255,255,255,.08)}",
+  "#cpPeerDot.on{background:#6ef0b0;box-shadow:0 0 8px #6ef0b0}",
+  "#cpPeerTxt{font-size:10.5px;font-weight:700;color:#ffd0e6;opacity:.95}",
+  "#cpBtns{display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto}",
+  ".cp-pill{display:inline-flex;align-items:center;gap:4px;height:38px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,170,210,.5);background:rgba(32,16,42,.8);color:#ffeaf4;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 6px 18px rgba(0,0,0,.35);white-space:nowrap;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .2s,border-color .2s,transform .1s;pointer-events:auto}",
+  ".cp-pill:hover{background:rgba(64,28,68,.92)}",
+  ".cp-pill:active{transform:scale(.96)}",
+  ".cp-pill .cp-ico{font-size:14px;line-height:1}",
+  ".cp-pill .cp-l2{font-size:10px;font-weight:700;opacity:.82;margin-left:1px}",
+  "#cpStrikeBtn{border-color:rgba(245,200,115,.65);background:rgba(46,32,10,.84);color:#fff1d2}",
+  "#cpStrikeBtn:hover{background:rgba(74,48,14,.94)}",
+  "#cpMicBtn.on{border-color:#6ef0b0;background:rgba(8,52,40,.88);color:#d9fff1;box-shadow:0 0 0 1px rgba(110,240,176,.35),0 6px 22px rgba(40,200,140,.28)}",
+  "#cpMicBtn.on.speaking{animation:cpSpeakPulse .9s ease-in-out infinite}",
+  "@keyframes cpSpeakPulse{0%,100%{box-shadow:0 0 0 0 rgba(110,240,176,.55),0 6px 22px rgba(40,200,140,.28)}50%{box-shadow:0 0 0 8px rgba(110,240,176,0),0 6px 22px rgba(40,200,140,.4)}}",
+  "#cpMicBtn.err{border-color:#ff8c7a;background:rgba(64,18,18,.88);color:#ffd9d2}",
+  "#cpStatus{padding:4px 10px;border-radius:999px;background:rgba(8,12,24,.66);border:1px solid rgba(255,255,255,.1);color:#d8cfe6;font-size:10.5px;font-weight:700;white-space:nowrap;align-self:flex-start;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);max-width:100%;overflow:hidden;text-overflow:ellipsis}",
+  "#cpStatus.err{color:#ffc4b8;border-color:rgba(255,140,120,.45)}",
+  "#cpStatus.ok{color:#c8f7e4;border-color:rgba(110,240,176,.4)}",
+  "#cpSpeak{position:fixed;left:0;top:0;display:none;z-index:5;pointer-events:none;padding:1px 6px;border-radius:999px;background:rgba(8,40,32,.88);border:1px solid rgba(110,240,176,.6);font-size:12px;line-height:1.25;color:#d9fff1;box-shadow:0 0 12px rgba(60,230,160,.45);will-change:transform}",
+  "#cpSpeak.on{display:block}",
+  "#cpAudio{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;top:-10px}",
+  "#cpEntryInvite{margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(84,24,62,.34);border:1px solid rgba(255,150,200,.42);text-align:left}",
+  "#cpEntryInvite .cp-ei-t{font-size:11.5px;font-weight:800;color:#ffd6ea;margin-bottom:5px}",
+  "#cpEntryInvite .cp-ei-row{display:flex;gap:6px;align-items:center}",
+  "#cpEntryInvite code{flex:1;min-width:0;padding:6px 9px;border-radius:9px;background:rgba(8,10,22,.7);border:1px solid rgba(255,255,255,.12);color:#fff1d2;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+  "#cpEntryCopy{flex:none;height:30px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,170,210,.6);background:rgba(60,24,58,.85);color:#ffeaf4;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer}",
+  "#cpEntryInvite .cp-ei-s{margin-top:5px;font-size:10.5px;color:#c9bfe0;font-weight:600;line-height:1.4}",
+  "@media (max-width:860px){",
+  "  #cpBar{left:10px;top:114px;gap:5px}",
+  "  .cp-pill{height:34px;padding:0 10px;font-size:11px;gap:3px}",
+  "  .cp-pill .cp-ico{font-size:13px}",
+  "  .cp-pill .cp-l2{font-size:9px}",
+  "  #cpBadge{font-size:10px;padding:3px 9px}",
+  "  #cpStatus{font-size:9.5px;padding:3px 8px}",
+  "  body.couple #siteTitle{font-size:10px;padding:4px 10px;gap:5px}",
+  "  body.couple #siteTitle b{font-size:12px}",
+  "  body.couple #siteTitle span{max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+  "  body.couple #presenceText{max-width:31vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:bottom}",
+  "}",
+  "@media (max-width:420px){",
+  "  #cpBar{top:110px}",
+  "  #cpBadgeTxt{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+  "}"
+].join("\n");
+
+function cpInjectUI() {
+  if (!document.getElementById("cpStyle")) {
+    var st = document.createElement("style");
+    st.id = "cpStyle";
+    st.textContent = CP_CSS;
+    document.head.appendChild(st);
+  }
+  if (!document.getElementById("cpBar")) {
+    var ui = document.getElementById("ui") || document.body;
+    var bar = document.createElement("div");
+    bar.id = "cpBar";
+    bar.innerHTML =
+      '<div id="cpBadge"><span aria-hidden="true">💕</span><span id="cpBadgeTxt">둘만의 제야의 종 · ふたりだけの除夜の鐘</span><span id="cpPeerDot"></span><span id="cpPeerTxt">상대 대기 중 · 相手待機中</span></div>' +
+      '<div id="cpBtns">' +
+        '<button type="button" id="cpStrikeBtn" class="cp-pill" title="함께 종을 울려요 · 一緒に鐘を突く"><span class="cp-ico" aria-hidden="true">🔔</span><span class="cp-l1">함께 타종</span><span class="cp-l2">鐘を突く</span></button>' +
+        '<button type="button" id="cpMicBtn" class="cp-pill" aria-pressed="false" title="마이크 · マイク"><span class="cp-ico" id="cpMicIco" aria-hidden="true">🎤</span><span class="cp-l1" id="cpMicL1">마이크 켜기</span><span class="cp-l2" id="cpMicL2">マイクON</span></button>' +
+        '<button type="button" id="cpInviteBtn" class="cp-pill" title="초대 링크 복사 · 招待リンクをコピー"><span class="cp-ico" aria-hidden="true">🔗</span><span class="cp-l1">초대 링크</span><span class="cp-l2">招待リンク</span></button>' +
+      '</div>' +
+      '<div id="cpStatus" aria-live="polite">🎤 마이크 OFF · マイクOFF</div>';
+    ui.appendChild(bar);
+  }
+  if (!CP.speakEl) {
+    var sp = document.createElement("div");
+    sp.id = "cpSpeak";
+    sp.setAttribute("aria-hidden", "true");
+    sp.textContent = "🔊";
+    document.body.appendChild(sp);
+    CP.speakEl = sp;
+  }
+  cpEnsureAudioEl();
+}
+
+function cpEnsureAudioEl() {
+  if (CP.audioEl) return CP.audioEl;
+  var a = document.getElementById("cpAudio");
+  if (!a) {
+    a = document.createElement("audio");
+    a.id = "cpAudio";
+    document.body.appendChild(a);
+  }
+  a.autoplay = true;
+  a.setAttribute("playsinline", "");
+  a.setAttribute("webkit-playsinline", "");
+  try { a.muted = false; } catch (e) {}
+  CP.audioEl = a;
+  return a;
+}
+
+function cpUnlockAudio() {
+  var a = cpEnsureAudioEl();
+  try {
+    var p = a.play();
+    if (p && p.catch) p.catch(function () {});
+  } catch (e) {}
+}
+
+/* ---------- 문구(한/일 병기) ---------- */
+function cpApplyTexts() {
+  if (!CP.on) return;
+  var set = function (id, txt) { var el = document.getElementById(id); if (el && el.textContent !== txt) el.textContent = txt; };
+  if (!ST.entered) {
+    set("entryEyebrow", "💕 ふたりだけの除夜の鐘 · 둘만의 제야의 종");
+    set("entryTitle", "둘만의 제야의 종");
+    set("entrySub", "오늘 밤, 가장 가까운 사람과 보신각 앞 단둘만의 광장에서\n함께 종을 울리고 새해를 맞이합니다.\n大切な人と二人だけの広場で、一緒に鐘を突いて新年を迎えます。");
+    set("entryNote", "💬 대화 · 🎤 마이크 · 🔔 타종 — 会話・マイク・鐘つき");
+    set("entryFoot", "🔒 두 사람만 들어오는 프라이빗 방 · 二人だけの部屋");
+    set("lbEnter", "함께 입장하기 · 一緒に入る");
+    var cardHead = document.querySelector("#entryCard .entry-head");
+    if (cardHead && !document.getElementById("cpEntryInvite")) {
+      var box = document.createElement("div");
+      box.id = "cpEntryInvite";
+      box.innerHTML =
+        '<div class="cp-ei-t">🔒 둘만의 방 링크 · ふたりだけの部屋のリンク</div>' +
+        '<div class="cp-ei-row"><code id="cpEntryLink"></code><button type="button" id="cpEntryCopy">복사 · コピー</button></div>' +
+        '<div class="cp-ei-s">이 링크를 상대에게 보내면 두 사람만 들어올 수 있어요. · このリンクを相手に送ってください。</div>';
+      cardHead.appendChild(box);
+      var cb = box.querySelector("#cpEntryCopy");
+      if (cb) cb.addEventListener("click", function (ev) { ev.preventDefault(); cpCopyInvite(); });
+    }
+    var lk = document.getElementById("cpEntryLink");
+    if (lk && lk.textContent !== cpInviteUrl()) lk.textContent = cpInviteUrl();
+  }
+  var st = document.querySelector("#siteTitle span");
+  if (st) st.textContent = "둘만의 보신각 · ふたりの鐘";
+  var bs = document.getElementById("brandSub");
+  if (bs && ST.entered && bs.textContent !== "ふたりだけの除夜の鐘 · KuriLab") bs.textContent = "ふたりだけの除夜の鐘 · KuriLab";
+  var chT = document.querySelector("#chatPanel .ch-title");
+  if (chT && chT.textContent !== "💬 우리 둘만의 대화 · ふたりの会話") chT.textContent = "💬 우리 둘만의 대화 · ふたりの会話";
+  var inp = document.getElementById("wishInput");
+  if (inp && typeof chat3Placeholder === "function") inp.placeholder = chat3Placeholder();
+  var title = document.title;
+  if (title.indexOf("💕") !== 0) document.title = "💕 " + title.replace(/^💕\s*/, "");
+}
+
+function cpCopyInvite() {
+  var url = cpInviteUrl();
+  var ok = function () {
+    if (typeof showToast === "function") showToast("초대 링크를 복사했어요 · 招待リンクをコピーしました");
+  };
+  var fail = function () {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = url; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      var done = document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (done) ok(); else if (typeof showToast === "function") showToast("링크: " + url);
+    } catch (e) { if (typeof showToast === "function") showToast("링크: " + url); }
+  };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) navigator.clipboard.writeText(url).then(ok, fail);
+    else fail();
+  } catch (e) { fail(); }
+}
+
+/* ---------- 상태 표시 ---------- */
+function cpStatusInfo() {
+  if (!CP.on) return { cls: "", txt: "" };
+  if (!CP.active) {
+    if (CP.micError) return { cls: "err", txt: "⚠️ " + CP.micError + " · マイクの許可が必要です" };
+    return { cls: "", txt: "🎤 마이크 OFF · マイクOFF" };
+  }
+  if (CP.micError) return { cls: "err", txt: "⚠️ " + CP.micError + " · マイクの許可が必要です" };
+  if (RT.mode !== "firebase" && RT.mode !== "connecting") return { cls: "err", txt: "⚠️ 실시간 연결에 실패했어요 · 接続に失敗しました" };
+  if (!CP.peerUid) return { cls: "", txt: "🎤 마이크 ON — 상대를 기다리는 중… · 相手を待っています…" };
+  if (CP.pcState === "connected") return { cls: "ok", txt: "🎧 통화 연결됨 · 通話中" + (CP.remoteSpeaking ? " · 🔊 말하는 중" : "") };
+  if (CP.status === "connecting") return { cls: "", txt: "🔄 연결 중… · 接続中…" };
+  if (CP.peerRtc && CP.peerRtc.on === false) return { cls: "", txt: "🎤 마이크 ON — 상대 마이크를 기다리는 중… · 相手のマイクを待っています…" };
+  return { cls: "", txt: "🎤 마이크 ON — 상대와 연결 중… · 相手と接続中…" };
+}
+function cpUpdatePresenceBadge() {
+  var p = document.getElementById("presence"), pt = document.getElementById("presenceText"), b = document.getElementById("modeBadge");
+  if (!p || !pt) return;
+  if (RT.mode === "firebase") {
+    pt.textContent = CP.peerOnline ? ("💕 " + (CP.peerName || "상대") + " · オンライン") : "💕 상대 대기 중 · 相手待機中";
+    p.classList.remove("demo", "fail"); p.classList.add("online");
+    if (b) { b.textContent = "둘만의 방 · ふたりの部屋"; b.className = "online"; }
+  } else if (RT.mode === "connecting") {
+    pt.textContent = "연결 중… · 接続中…";
+    p.classList.remove("online", "fail"); p.classList.add("demo");
+    if (b) { b.textContent = "연결 중… · 接続中…"; b.className = ""; }
+  } else {
+    pt.textContent = "오프라인 · オフライン";
+    p.classList.remove("online", "demo"); p.classList.add("fail");
+    if (b) { b.textContent = "연결 실패 · 接続失敗"; b.className = "fail"; }
+  }
+}
+function cpUpdateUI() {
+  if (!CP.on) return;
+  var info = cpStatusInfo();
+  var st = document.getElementById("cpStatus");
+  if (st) {
+    if (st.textContent !== info.txt) st.textContent = info.txt;
+    if (st.className !== info.cls) st.className = info.cls;
+  }
+  var mb = document.getElementById("cpMicBtn");
+  if (mb) {
+    mb.classList.toggle("on", !!CP.active);
+    mb.classList.toggle("err", !CP.active && !!CP.micError);
+    mb.classList.toggle("speaking", !!CP.remoteSpeaking && CP.pcState === "connected");
+    var l1 = document.getElementById("cpMicL1"), l2 = document.getElementById("cpMicL2"), ico = document.getElementById("cpMicIco");
+    var s1 = CP.active ? "마이크 끄기" : "마이크 켜기";
+    var s2 = CP.active ? "マイクOFF" : "マイクON";
+    if (l1 && l1.textContent !== s1) l1.textContent = s1;
+    if (l2 && l2.textContent !== s2) l2.textContent = s2;
+    if (ico) {
+      var ic = CP.active ? (CP.remoteSpeaking ? "🔊" : "🎤") : "🎤";
+      if (ico.textContent !== ic) ico.textContent = ic;
+    }
+    mb.setAttribute("aria-pressed", CP.active ? "true" : "false");
+  }
+  var dot = document.getElementById("cpPeerDot"), ptxt = document.getElementById("cpPeerTxt");
+  if (dot) dot.classList.toggle("on", !!CP.peerOnline);
+  var ps = CP.peerOnline ? ((CP.peerName || "상대") + " · オンライン") : "상대 대기 중 · 相手待機中";
+  if (ptxt && ptxt.textContent !== ps) ptxt.textContent = ps;
+  cpUpdatePresenceBadge();
+}
+function cpSetStatus(s) { CP.status = s; cpUpdateUI(); }
+
+/* ---------- 초기화 ---------- */
+function cpInit() {
+  var code = cpGetCode();
+  if (!code) return;
+  CP.on = true;
+  CP.code = code;
+  document.body.classList.add("couple");
+  cpInjectUI();
+  // 단둘만의 광장 — NPC 인파 제거 (어트랙트 미리보기 포함)
+  npcs = []; npcRoom = "";
+  cpApplyTexts();
+  cpBindUI();
+  cpUpdateUI();
+  document.addEventListener("visibilitychange", cpOnVisibility);
+  window.addEventListener("pagehide", function () { cpOnLeave(); });
+  window.addEventListener("beforeunload", function () { cpOnLeave(); });
+  document.addEventListener("pointerdown", function () { cpUnlockAudio(); }, true);
+  if (!CP.rafOn) { CP.rafOn = true; requestAnimationFrame(cpFrame); }
+  setTimeout(function () {
+    if (window.__bell) window.__bell.cp = { debug: cpDebug, strike: cpStrike, mic: cpMicToggle, invite: cpInviteUrl, copy: cpCopyInvite };
+  }, 0);
+  console.log("[cp] couple mode on · code=" + code);
+}
+function cpBindUI() {
+  var sb = document.getElementById("cpStrikeBtn");
+  if (sb) sb.addEventListener("click", function (ev) { ev.preventDefault(); cpStrike(); });
+  var mb = document.getElementById("cpMicBtn");
+  if (mb) mb.addEventListener("click", function (ev) { ev.preventDefault(); cpMicToggle(); });
+  var ib = document.getElementById("cpInviteBtn");
+  if (ib) ib.addEventListener("click", function (ev) { ev.preventDefault(); cpCopyInvite(); });
+}
+function cpOnLeave() {
+  try { cpClosePcLocal(); } catch (e) {}
+  if (CP.localStream) { try { CP.localStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} }
+}
+function cpOnVisibility() {
+  if (!CP.on || !ST.entered) return;
+  if (!document.hidden) {
+    // 탭으로 돌아오면: 오디오 재생 재시도 + 끊긴 연결 재시도
+    if (CP.active) {
+      cpUnlockAudio();
+      if (CP.ac && CP.ac.state === "suspended") { try { CP.ac.resume(); } catch (e) {} }
+      if (CP.pcState !== "connected" && CP.peerUid) {
+        CP.appliedAnswerSid = ""; CP.appliedAnswerSdp = "";
+        if (CP.pc) cpClosePcLocal();
+        cpOnPeerRtc(CP.peerUid, CP.peerRtc || null);
+      }
+    }
+  }
+}
+
+/* ---------- Firebase RT 모드 반응 (s7 → onRtMode → cpOnRtMode) ---------- */
+function cpOnRtMode(mode) {
+  if (!CP.on) return;
+  cpApplyTexts();
+  if (mode === "firebase") {
+    cpResetSignaling();
+    CP.isCallerInit = false;
+    CP.micError = "";
+    setTimeout(function () {
+      if (!CP.on || !CP.active) return;
+      cpRtcWrite({ on: true });
+      if (CP.peerUid && CP.peerRtc) cpOnPeerRtc(CP.peerUid, CP.peerRtc);
+    }, 250);
+  } else if (mode === "fallback" || mode === "demo") {
+    if (CP.active) CP.micError = "실시간 연결에 실패했어요";
+    cpSetStatus("error");
+  }
+  cpUpdateUI();
+}
+function cpResetSignaling() {
+  cpClosePcLocal();
+  CP.offering = false; CP.answering = false;
+  CP.peerRtc = null;
+  CP.retries = 0;
+  CP.failedOfferSid = "";
+}
+
+/* ---------- 접속자(presence) 훅 — s7_firebase.js 에서 호출 ---------- */
+function cpOnPeersChanged(seen) {
+  if (!CP.on) return;
+  if (CP.peerUid && !seen[CP.peerUid]) cpPeerOffline();
+}
+function cpOnPeerPruned(dead) {
+  if (!CP.on || !CP.peerUid) return;
+  for (var i = 0; i < dead.length; i++) if (dead[i] === CP.peerUid) { cpPeerOffline(); break; }
+}
+function cpPeerOffline() {
+  if (!CP.peerUid) return;
+  CP.peerUid = ""; CP.peerOnline = false; CP.peerName = ""; CP.peerRtc = null;
+  CP.isCallerInit = false;
+  CP.retries = 0;
+  if (CP.pc) cpClosePcLocal();
+  CP.offering = false; CP.answering = false;
+  cpSetStatus(CP.active ? "waiting" : "off");
+}
+function cpOnPeerPresence(uid, d, now) {
+  if (!CP.on) return;
+  if (CP.peerUid && CP.peerUid !== uid) return;   // 같은 코드로 세 번째 접속은 무시(먼저 온 상대 유지)
+  var first = CP.peerUid !== uid;
+  CP.peerUid = uid;
+  CP.peerName = String(d.name || "").replace(/[\r\n<>]/g, " ").trim().slice(0, 12) || "상대";
+  CP.peerOnline = true;
+  if (first) {
+    CP.lastStrikeAt[uid] = Number(d.strikeAt) || 0;
+    CP.lastCmsgAt[uid] = Number(d.cmsgAt) || 0;
+    CP.isCaller = String(myUid) < String(uid);
+    CP.isCallerInit = true;
+  }
+  // 프라이빗 채팅 (presence/$uid/cmsg · cmsgAt)
+  var at = Number(d.cmsgAt) || 0;
+  if (!first && at > 0 && at !== CP.lastCmsgAt[uid] && d.cmsg) {
+    CP.lastCmsgAt[uid] = at;
+    var txt = String(d.cmsg).replace(/\s+/g, " ").trim().slice(0, 25);
+    if (txt) {
+      if (typeof chatAdd3 === "function") chatAdd3(CP.peerName, txt, false, true, { key: "cp-" + uid + "-" + at, uid: uid, ts: at });
+      var e = RT.users.get(uid);
+      if (e) { e.wish = txt; e.wishAt = T; e.wishDur = 4.8; e.wishId = (e.wishId || 0) + 1; }
+    }
+  } else if (at > 0) {
+    CP.lastCmsgAt[uid] = at;
+  }
+  // 공동 타종 (presence/$uid/strikeAt)
+  var sa = Number(d.strikeAt) || 0;
+  if (first) {
+    CP.lastStrikeAt[uid] = sa;
+  } else if (sa > 0 && sa !== CP.lastStrikeAt[uid]) {
+    CP.lastStrikeAt[uid] = sa;
+    cpRemoteStrike(sa, d.strikeType);
+  }
+  // WebRTC 시그널링
+  cpOnPeerRtc(uid, d.rtc || null);
+  cpUpdateUI();
+}
+
+/* ---------- 공동 타종 ---------- */
+function cpStrike() {
+  if (!CP.on || !ST.entered) return;
+  if (!audioOn()) {
+    try { audio.unlock().then(function () { audio.setVolume(Number($("volSlider").value) / 100); }); } catch (e) {}
+  }
+  if (ST.manualStrikeAt > 0 && ST.manualStrikeAt - T > 0.05) return;   // 연타 방지(0.25초)
+  ST.manualStrikeAt = T + 0.23;
+  try {
+    if (RT.mode === "firebase" && RT._db && RT._presenceUid) {
+      RT._db.ref("presence/" + RT._presenceUid).update({
+        strikeAt: firebase.database.ServerValue.TIMESTAMP,
+        strikeType: "couple"
+      }).catch(function (err) { console.warn("[cp] strike write", err && (err.code || err.message)); });
+    }
+  } catch (e) {}
+  if (typeof showToast === "function") showToast("🔔 종을 울렸어요! · 鐘を突きました！");
+}
+function cpRemoteStrike(sa, type) {
+  try { triggerStrike(-1, true); } catch (e) { console.warn("[cp] remote strike", e); }
+  if (typeof showToast === "function") showToast("🔔 " + (CP.peerName || "상대") + " 님이 함께 종을 울렸어요! · 鐘を突きました！");
+}
+
+/* ---------- 프라이빗 채팅 전송 (s6 chat3TrySend → 호출) ---------- */
+function cpSendPrivateChat(text) {
+  if (!CP.on) return false;
+  if (RT.mode !== "firebase" || !RT._db || !RT._presenceUid) {
+    if (typeof showToast === "function") showToast("실시간 연결 중이에요 — 잠시 후 다시 보내 주세요");
+    return false;
+  }
+  var t = String(text).replace(/\s+/g, " ").trim().slice(0, 25);
+  if (!t) return false;
+  CP.msgSeq = (CP.msgSeq || 0) + 1;
+  var nowMs = (typeof fbServerNow === "function") ? fbServerNow() : Date.now();
+  try {
+    if (typeof chatAdd3 === "function") chatAdd3(player.name || "나", t, true, false, { key: "cp-me-" + CP.msgSeq, uid: myUid, ts: nowMs });
+  } catch (e) {}
+  try {
+    RT._db.ref("presence/" + RT._presenceUid).update({
+      cmsg: t,
+      cmsgAt: firebase.database.ServerValue.TIMESTAMP,
+      cmsgSeq: CP.msgSeq
+    }).catch(function (err) {
+      console.warn("[cp] chat write", err && (err.code || err.message));
+      if (typeof showToast === "function") showToast("메시지를 보내지 못했어요");
+    });
+  } catch (e) { console.warn("[cp] chat write error", e); }
+  return true;
+}
+
+/* =====================================================================
+   🎤 실시간 마이크 — RTCPeerConnection (Firebase presence/$uid/rtc 시그널링)
+   ===================================================================== */
+function cpNewSid() { return "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function cpRtcRef(path) {
+  if (!RT._db || !RT._presenceUid) return null;
+  return RT._db.ref("presence/" + RT._presenceUid + "/rtc" + (path ? "/" + path : ""));
+}
+function cpRtcWrite(obj) {
+  var r = cpRtcRef();
+  if (!r) return Promise.resolve();
+  return r.update(obj).catch(function (err) { console.warn("[cp] rtc write", err && (err.code || err.message)); });
+}
+function cpRtcOff() {
+  if (RT.mode !== "firebase" || !RT._db) return;
+  try {
+    var r = cpRtcRef();
+    if (r) r.update({ on: false, sid: null, offer: null, answer: null }).catch(function () {});
+    var c = cpRtcRef("cand");
+    if (c) c.remove().catch(function () {});
+  } catch (e) {}
+}
+function cpMicToggle() {
+  if (!CP.on || !ST.entered) return;
+  if (CP.active) cpStopMic(); else cpStartMic();
+}
+async function cpStartMic() {
+  if (!CP.on || CP.active) return;
+  CP.micError = "";
+  cpSetStatus("waiting");
+  // 사용자 제스처 안에서 원격 오디오 재생 언락
+  cpUnlockAudio();
+  // 분석용 AudioContext 도 제스처 안에서 깨워 둔다
+  try {
+    if (!CP.ac) CP.ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (CP.ac.state === "suspended") CP.ac.resume().catch(function () {});
+  } catch (e) { CP.ac = null; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    CP.micError = "이 브라우저에서는 마이크를 쓸 수 없어요";
+    cpSetStatus("error");
+    return;
+  }
+  try {
+    CP.localStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      video: false
+    });
+  } catch (err) {
+    var nm = (err && err.name) || "error";
+    CP.micError = (nm === "NotAllowedError" || nm === "SecurityError") ? "마이크 권한이 거부되었어요" : ("마이크를 켜지 못했어요 (" + nm + ")");
+    CP.active = false;
+    CP.localStream = null;
+    cpSetStatus("error");
+    if (typeof showToast === "function") showToast("⚠️ " + CP.micError + " · マイクの許可が必要です");
+    return;
+  }
+  CP.active = true;
+  CP.micError = "";
+  CP.retries = 0;
+  cpUpdateUI();
+  // 내 마이크가 켜졌음을 상대에게 알림 (rtc.on=true) → 발신자가 offer 생성
+  cpRtcWrite({ on: true });
+  // 이미 상대와 시그널이 오가고 있으면 이어서 연결
+  if (CP.peerUid) cpOnPeerRtc(CP.peerUid, CP.peerRtc || null);
+}
+function cpStopMic() {
+  CP.active = false;
+  CP.micError = "";
+  cpRtcOff();
+  cpClosePcLocal();
+  if (CP.localStream) { try { CP.localStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} }
+  CP.localStream = null;
+  CP.offering = false; CP.answering = false;
+  cpSetStatus("off");
+}
+function cpClosePcLocal() {
+  clearTimeout(CP.offerTimer);
+  clearTimeout(CP.retryTimer);
+  if (CP.pc) {
+    var pc = CP.pc;
+    CP.pc = null;
+    try { pc.onicecandidate = null; pc.ontrack = null; pc.onconnectionstatechange = null; } catch (e) {}
+    try { pc.close(); } catch (e) {}
+  }
+  CP.pcSid = "";
+  CP.pcState = "closed";
+  CP.appliedAnswerSid = ""; CP.appliedAnswerSdp = "";
+  CP.seenCand = {};
+  CP.pendingCands = [];
+  CP.remoteStream = null;
+  CP.remoteSpeaking = false; CP.level = 0;
+  try { if (CP.srcNode) { CP.srcNode.disconnect(); CP.srcNode = null; } } catch (e) {}
+  CP.analyser = null; CP.anBuf = null;
+  if (CP.audioEl) { try { CP.audioEl.srcObject = null; } catch (e) {} }
+}
+function cpCreatePc(sid) {
+  var pc = new RTCPeerConnection(CP_ICE_CONFIG);
+  CP.pc = pc;
+  CP.pcSid = sid;
+  CP.pcState = "new";
+  CP.appliedAnswerSid = ""; CP.appliedAnswerSdp = "";
+  CP.seenCand = {};
+  CP.pendingCands = [];
+  if (CP.localStream) {
+    CP.localStream.getTracks().forEach(function (t) { try { pc.addTrack(t, CP.localStream); } catch (e) {} });
+  }
+  pc.onicecandidate = function (ev) {
+    if (CP.pc !== pc) return;
+    if (!ev.candidate) return;
+    var c = null;
+    try { c = ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate; } catch (e) {}
+    if (!c) return;
+    CP.localCandCount++;
+    var r = cpRtcRef("cand");
+    if (r) r.push({ sid: sid, c: c }).catch(function () {});
+  };
+  pc.ontrack = function (ev) {
+    if (CP.pc !== pc) return;
+    var stream = (ev.streams && ev.streams[0]) ? ev.streams[0] : null;
+    if (!stream) { try { stream = new MediaStream([ev.track]); } catch (e) {} }
+    if (!stream) return;
+    CP.remoteStream = stream;
+    cpAttachRemoteAudio(stream);
+  };
+  pc.onconnectionstatechange = function () {
+    if (CP.pc !== pc) return;
+    CP.pcState = pc.connectionState;
+    if (pc.connectionState === "connected") {
+      CP.retries = 0;
+      cpSetStatus("connected");
+    } else if (pc.connectionState === "failed") {
+      cpHandlePcFailed();
+    } else if (pc.connectionState === "disconnected") {
+      setTimeout(function () {
+        if (CP.pc === pc && pc.connectionState !== "connected") cpHandlePcFailed();
+      }, 2600);
+    }
+    cpUpdateUI();
+  };
+  return pc;
+}
+function cpAttachRemoteAudio(stream) {
+  var a = cpEnsureAudioEl();
+  try { a.srcObject = stream; } catch (e) {}
+  try { var p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+  try {
+    if (CP.ac && CP.ac.state === "running" && CP.ac.createMediaStreamSource) {
+      if (CP.srcNode) { try { CP.srcNode.disconnect(); } catch (e) {} }
+      CP.srcNode = CP.ac.createMediaStreamSource(stream);
+      CP.analyser = CP.ac.createAnalyser();
+      CP.analyser.fftSize = 512;
+      CP.analyser.smoothingTimeConstant = 0.4;
+      CP.srcNode.connect(CP.analyser);
+      CP.anBuf = new Uint8Array(CP.analyser.fftSize);
+    }
+  } catch (e) { console.warn("[cp] analyser", e); }
+}
+
+/* 발신자(uid 사전순으로 작은 쪽) — offer 생성 */
+async function cpCallerStart() {
+  if (!CP.on || !CP.active || !CP.isCaller || !CP.peerUid) return;
+  if (RT.mode !== "firebase" || !RT._db) return;
+  var pr = CP.peerRtc;
+  if (!pr || !pr.on) return;               // 상대가 아직 마이크를 켜지 않음
+  if (CP.offering || CP.answering) return;
+  CP.offering = true;
+  cpSetStatus("connecting");
+  var pc = null;
+  try {
+    var sid = cpNewSid();
+    pc = cpCreatePc(sid);
+    var cre = cpRtcRef("cand");
+    if (cre) { try { await cre.remove(); } catch (e) {} }
+    if (CP.pc !== pc) { CP.offering = false; return; }
+    var offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    if (CP.pc !== pc) { CP.offering = false; return; }
+    await cpRtcWrite({ on: true, sid: sid, offer: { sid: sid, sdp: offer.sdp }, answer: null });
+    CP.offering = false;
+    clearTimeout(CP.offerTimer);
+    CP.offerTimer = setTimeout(function () {
+      if (!CP.on || !CP.active || !CP.isCaller) return;
+      if (CP.pc !== pc) return;
+      if (CP.pcState === "connected" || CP.appliedAnswerSid) return;
+      console.warn("[cp] offer timeout → retry");
+      cpClosePcLocal();
+      cpCallerStart();
+    }, 5000);
+  } catch (err) {
+    CP.offering = false;
+    console.warn("[cp] offer error", err && (err.message || err));
+    cpSetStatus("error");
+  }
+}
+
+/* 수신자(uid 사전순으로 큰 쪽) — offer 수신 시 answer 생성 */
+async function cpBecomeCallee(offer) {
+  if (!CP.on || !CP.active || CP.isCaller) return;
+  if (!offer || !offer.sid || !offer.sdp) return;
+  if (CP.pc && CP.pcSid === offer.sid) return;
+  if (CP.answering) return;
+  if (CP.failedOfferSid === offer.sid && Date.now() - CP.failedOfferAt < 1500) return;
+  CP.answering = true;
+  cpSetStatus("connecting");
+  var pc = null;
+  try {
+    cpClosePcLocal();
+    pc = cpCreatePc(offer.sid);
+    var ref = cpRtcRef("cand");
+    if (ref) { try { await ref.remove(); } catch (e) {} }
+    if (CP.pc !== pc) { CP.answering = false; return; }
+    await pc.setRemoteDescription({ type: "offer", sdp: offer.sdp });
+    if (CP.pc !== pc) { CP.answering = false; return; }
+    CP.appliedAnswerSid = offer.sid;
+    cpFlushPendingCands();
+    var ans = await pc.createAnswer();
+    await pc.setLocalDescription(ans);
+    if (CP.pc !== pc) { CP.answering = false; return; }
+    await cpRtcWrite({ on: true, sid: offer.sid, offer: null, answer: { sid: offer.sid, sdp: ans.sdp } });
+    CP.answering = false;
+  } catch (err) {
+    CP.answering = false;
+    CP.failedOfferSid = offer.sid; CP.failedOfferAt = Date.now();
+    console.warn("[cp] answer error", err && (err.message || err));
+    cpClosePcLocal();
+    cpSetStatus("error");
+  }
+}
+
+function cpHandlePcFailed() {
+  if (!CP.on || !CP.active) return;
+  if (CP.isCaller) {
+    CP.retries = (CP.retries || 0) + 1;
+    cpClosePcLocal();
+    if (CP.retries <= 8) {
+      CP.retrying = true;
+      clearTimeout(CP.retryTimer);
+      CP.retryTimer = setTimeout(function () { CP.retrying = false; cpCallerStart(); }, 900);
+    }
+    cpSetStatus("connecting");
+  } else {
+    cpClosePcLocal();
+    CP.failedOfferSid = "";
+    cpSetStatus("connecting");
+    clearTimeout(CP.retryTimer);
+    CP.retryTimer = setTimeout(function () {
+      if (!CP.on || !CP.active || CP.isCaller) return;
+      if (CP.peerUid && CP.peerRtc && CP.peerRtc.on && CP.peerRtc.offer) cpBecomeCallee(CP.peerRtc.offer);
+    }, 1200);
+  }
+  cpUpdateUI();
+}
+
+function cpOnPeerRtc(uid, r) {
+  if (!CP.on) return;
+  if (CP.peerUid && uid !== CP.peerUid) return;
+  CP.peerRtc = r || null;
+  if (!CP.active) return;
+  if (!CP.peerUid) return;
+  if (!CP.isCallerInit) { CP.isCaller = String(myUid) < String(uid); CP.isCallerInit = true; }
+  var pr = r || null;
+  if (!pr || !pr.on) {
+    // 상대가 마이크를 껐다(또는 재접속으로 rtc 노드가 비었다) → 연결 정리 후 대기
+    if (CP.pc) cpClosePcLocal();
+    CP.offering = false; CP.answering = false;
+    cpSetStatus("waiting");
+    return;
+  }
+  if (pr.cand) cpAddPeerCands(pr.cand);
+  if (CP.isCaller) {
+    if (!CP.pc || !CP.pcSid) {
+      if (!CP.offering && !CP.retrying) cpCallerStart();
+    } else if (pr.answer && pr.answer.sid === CP.pcSid && pr.answer.sdp && CP.appliedAnswerSdp !== pr.answer.sdp) {
+      CP.appliedAnswerSid = pr.answer.sid;
+      CP.appliedAnswerSdp = pr.answer.sdp;
+      (function (pc, ans) {
+        pc.setRemoteDescription({ type: "answer", sdp: ans.sdp }).then(function () {
+          if (CP.pc !== pc) return;
+          clearTimeout(CP.offerTimer);
+          cpFlushPendingCands();
+          cpSetStatus("connecting");
+          cpUpdateUI();
+        }).catch(function (err) {
+          console.warn("[cp] setRemoteDescription(answer)", err && (err.message || err));
+          if (CP.pc === pc) { CP.appliedAnswerSid = ""; CP.appliedAnswerSdp = ""; }
+        });
+      })(CP.pc, pr.answer);
+    }
+  } else {
+    if (pr.offer && pr.offer.sid && pr.offer.sdp) {
+      if (!(CP.pc && CP.pcSid === pr.offer.sid) && !CP.answering) cpBecomeCallee(pr.offer);
+    }
+  }
+}
+
+function cpAddPeerCands(candObj) {
+  if (!candObj || typeof candObj !== "object") return;
+  for (var k in candObj) {
+    if (!Object.prototype.hasOwnProperty.call(candObj, k)) continue;
+    var item = candObj[k];
+    if (!item || !item.c || !item.sid) continue;
+    if (item.sid !== CP.pcSid) continue;
+    var key = item.sid + "|" + k;
+    if (CP.seenCand[key]) continue;
+    CP.seenCand[key] = 1;
+    if (!CP.pc || !CP.pc.remoteDescription || !CP.pc.remoteDescription.type) { CP.pendingCands.push(item.c); continue; }
+    CP.pc.addIceCandidate(item.c).catch(function (err) { console.warn("[cp] addIceCandidate", err && (err.message || err)); });
+  }
+}
+function cpFlushPendingCands() {
+  if (!CP.pc || !CP.pendingCands.length) return;
+  var list = CP.pendingCands.splice(0);
+  for (var i = 0; i < list.length; i++) {
+    (function (c) { CP.pc && CP.pc.addIceCandidate(c).catch(function () {}); })(list[i]);
+  }
+}
+
+/* ---------- 프레임 루프: 원격 음량 분석 + 말하는 중 표시 ---------- */
+function cpPollLevel(ts) {
+  if (!CP.analyser || !CP.anBuf) { if (CP.remoteSpeaking) { CP.remoteSpeaking = false; cpUpdateUI(); } return; }
+  var rms = 0;
+  try {
+    CP.analyser.getByteTimeDomainData(CP.anBuf);
+    var sum = 0, n = CP.anBuf.length;
+    for (var i = 0; i < n; i++) { var v = (CP.anBuf[i] - 128) / 128; sum += v * v; }
+    rms = Math.sqrt(sum / n);
+  } catch (e) { rms = 0; }
+  CP.level = (CP.level == null) ? rms : (CP.level * 0.55 + rms * 0.45);
+  var nowSpeak = (CP.level > 0.03) && CP.pcState === "connected";
+  if (nowSpeak) CP.lastSpeakAt = ts;
+  if (CP.remoteSpeaking && ts - CP.lastSpeakAt > 450) nowSpeak = false;
+  if (nowSpeak !== CP.remoteSpeaking) {
+    CP.remoteSpeaking = nowSpeak;
+    cpUpdateUI();
+  }
+}
+function cpPlaceSpeak() {
+  var sp = CP.speakEl;
+  if (!sp) return;
+  var show = CP.on && ST.entered && CP.remoteSpeaking && ST.phase !== "ring";
+  var e = show && CP.peerUid ? RT.users.get(CP.peerUid) : null;
+  if (!show || !e || !W3.camera || !C3.tmp) { if (sp.classList.contains("on")) sp.classList.remove("on"); return; }
+  var v = C3.tmp.v.set(e.x, 2.46, e.y).project(W3.camera);
+  if (v.z > 1 || v.z < -1) { sp.classList.remove("on"); return; }
+  var sx = Math.round((v.x * 0.5 + 0.5) * VIEW.W), sy = Math.round((-v.y * 0.5 + 0.5) * VIEW.H);
+  if (sx < -40 || sx > VIEW.W + 40 || sy < -40 || sy > VIEW.H + 40) { sp.classList.remove("on"); return; }
+  sp.style.transform = "translate3d(" + sx + "px," + sy + "px,0) translate(-50%,-100%)";
+  if (!sp.classList.contains("on")) sp.classList.add("on");
+}
+function cpFrame(ts) {
+  if (CP.on) {
+    if (ts - CP.lastPoll > 80) { CP.lastPoll = ts; cpPollLevel(ts); }
+    cpPlaceSpeak();
+  }
+  requestAnimationFrame(cpFrame);
+}
+
+/* 검증용 핸들 */
+function cpDebug() {
+  return {
+    on: CP.on, code: CP.code, myUid: myUid, peerUid: CP.peerUid, peerName: CP.peerName, peerOnline: CP.peerOnline,
+    isCaller: CP.isCaller, active: CP.active, micError: CP.micError, status: CP.status,
+    pcState: CP.pcState, pcSid: CP.pcSid, appliedAnswerSid: CP.appliedAnswerSid,
+    localCands: CP.localCandCount, seenCands: Object.keys(CP.seenCand).length,
+    remoteSpeaking: CP.remoteSpeaking, level: Math.round((CP.level || 0) * 1000) / 1000,
+    hasRemoteStream: !!CP.remoteStream, audioPaused: CP.audioEl ? !!CP.audioEl.paused : null,
+    peerRtcOn: !!(CP.peerRtc && CP.peerRtc.on), hasOffer: !!(CP.peerRtc && CP.peerRtc.offer), hasAnswer: !!(CP.peerRtc && CP.peerRtc.answer),
+    npcs: npcs.length, remotes: RT.users.size
+  };
 }
 
 
