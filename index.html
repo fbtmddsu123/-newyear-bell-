@@ -6734,7 +6734,10 @@ function cpStatusInfo() {
   if (CP.micError) return { cls: "err", txt: "⚠️ " + CP.micError + " · マイクの許可が必要です" };
   if (RT.mode !== "firebase" && RT.mode !== "connecting") return { cls: "err", txt: "⚠️ 실시간 연결에 실패했어요 · 接続に失敗しました" };
   if (!CP.peerUid) return { cls: "", txt: "🎤 마이크 ON — 상대를 기다리는 중… · 相手を待っています…" };
-  if (CP.pcState === "connected") return { cls: "ok", txt: "🎧 통화 연결됨 · 通話中" + (CP.remoteSpeaking ? " · 🔊 말하는 중" : "") };
+  if (CP.pcState === "connected") {
+    if (CP.audioEl && CP.audioEl.paused) return { cls: "ok", txt: "🎧 연결됨 — 화면을 탭하면 소리가 들려요 · タップして音声ON" };
+    return { cls: "ok", txt: "🎧 통화 연결됨 · 通話中" + (CP.remoteSpeaking ? " · 🔊 말하는 중" : "") };
+  }
   if (CP.status === "connecting") return { cls: "", txt: "🔄 연결 중… · 接続中…" };
   if (CP.peerRtc && CP.peerRtc.on === false) return { cls: "", txt: "🎤 마이크 ON — 상대 마이크를 기다리는 중… · 相手のマイクを待っています…" };
   return { cls: "", txt: "🎤 마이크 ON — 상대와 연결 중… · 相手と接続中…" };
@@ -7324,7 +7327,12 @@ function cpPlaceSpeak() {
 }
 function cpFrame(ts) {
   if (CP.on) {
-    if (ts - CP.lastPoll > 80) { CP.lastPoll = ts; cpPollLevel(ts); }
+    if (ts - CP.lastPoll > 80) {
+      CP.lastPoll = ts;
+      cpPollLevel(ts);
+      var pz = CP.audioEl ? !!CP.audioEl.paused : true;
+      if (pz !== CP._audioPaused) { CP._audioPaused = pz; cpUpdateUI(); }
+    }
     cpPlaceSpeak();
   }
   requestAnimationFrame(cpFrame);
